@@ -102,11 +102,13 @@ filesystem lock semantics and malicious same-user writers are not established.
 An expired head blocks review but can accept a valid current signed successor.
 Its old signature is checked at its signed issuance instant only to link history;
 the new update must validate at the independently supplied current instant. The
-issuer pin stays fixed. Root rotation and full historical chain replay are absent.
+issuer pin stays fixed under ordinary advancement. The separate
+[authorized issuer handover](SOURCE_ISSUER_ROTATION.md) can select an old-key-approved
+new issuer and exact successor. Full historical chain replay remains absent.
 Restoring an old state rejects against the newer retained pin. Resetting the store,
 repinning an old file, cloned stores, dishonest issuer choices, stale external pins
 or an incorrect clock are outside this guarantee. No global ordering or exclusivity
 is established. Invalid CLI operations return 2 with a fixed redacted diagnostic.
 
-Prepared with assistant support. Next: define independently authenticated issuer
-rotation and checkpoint delivery before using this workflow for operational policy.
+Prepared with assistant support. Next: independent checkpoint delivery and
+compromised-root recovery design before operational policy use.

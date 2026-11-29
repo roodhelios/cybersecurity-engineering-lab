@@ -167,5 +167,5 @@ CLI handling. Run `python -m unittest discover -s projects/asset-intelligence/as
 The separate [signed policy selection workflow](SOURCE_POLICY_STATE.md) now selects
 and advances a pinned local recipient head before state-aware source review. The
 direct historical interface above does not use it automatically. Global freshness,
-trusted issuer rotation and independent collection-process evidence remain unfinished.
+independent issuer provisioning/recovery and collection-process evidence remain unfinished.
 Prepared with assistant support and synthetic inputs.

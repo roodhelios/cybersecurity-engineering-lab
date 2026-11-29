@@ -98,6 +98,11 @@ To select and advance a recipient's signed source policy, run
 The [policy selection guide](projects/asset-intelligence/asset-identity-review/SOURCE_POLICY_STATE.md)
 explains local rollback detection against a retained state pin, expiry refresh and
 state-aware review. It does not establish globally latest policy or source truth.
+For a local issuer handover, run
+`python projects/asset-intelligence/asset-identity-review/source_issuer_rotation.py demo`.
+The [handover guide](projects/asset-intelligence/asset-identity-review/SOURCE_ISSUER_ROTATION.md)
+requires old-key authorization and a new-key successor before replacing the selected
+head. Independent checkpoint delivery and compromised-root recovery remain unfinished.
 
 `osquery-hosts` reviews two saved native-format host rows with a peer source under
 a separately pinned context: four records, three groups and one matched UUID claim.
