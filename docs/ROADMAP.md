@@ -111,8 +111,12 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   A separate signed source-policy update workflow now selects one pinned local
   recipient head, requires exact sequence/predecessor advances and reviews sources
   under that selected revision. Native concurrent processes have one winner for
-  the same old pin. Expired heads can refresh but cannot authorize review. Trusted
-  issuer rotation, checkpoint delivery and global policy freshness remain unfinished.
+  the same old pin. Expired heads can refresh but cannot authorize review.
+  A separate issuer handover now requires an active old-key certificate and a
+  new-key exact successor, then advances the pinned state under its existing lock.
+  Verification can replay against a retained predecessor without replacing it.
+  Native competing processes have one winner. Compromised-root recovery, independent
+  checkpoint delivery and global policy freshness remain unfinished.
   For the existing DNS workflow, a recipient can reproduce the complete multi-input review under independent
   report, ordered-original and scope byte pins. Input order, source-row references,
   coverage and every report field must match the current implementation. Pins need
