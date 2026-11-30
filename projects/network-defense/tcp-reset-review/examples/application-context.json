@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "scope": "synthetic",
+  "records": [
+    {"uid": "Cfixture3", "observed_ts": 1793235631, "outcome": "upstream_failure"},
+    {"uid": "Cfixture1", "observed_ts": 1793235600, "outcome": "intentional_close"},
+    {"uid": "Cfixture2", "observed_ts": 1793235610, "outcome": "unknown"}
+  ]
+}

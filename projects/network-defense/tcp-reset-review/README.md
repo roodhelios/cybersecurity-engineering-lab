@@ -146,6 +146,8 @@ inclusive microsecond boundary, strongest/tied windows, original-line references
 state and service isolation, malformed batches, bounded readers and a fresh-process
 CLI. No live service, packet capture, attack tool or firewall change is involved.
 
-Next: consider application-context or sensor-quality evidence only after defining
-a bounded contract and useful fixtures. Live packet evidence and sensor validation
-remain separate; report reproduction is now available without those services.
+The separate [application-context workflow](APPLICATION_CONTEXT.md) now joins pinned
+UID/time/outcome claims while retaining every original finding and missing-context
+state. Try `python -m lab run tcp-reset-context` from the root. It neither suppresses
+findings nor establishes their cause. Sensor-quality evidence, live packet evidence
+and authenticated collection remain separate unfinished work.

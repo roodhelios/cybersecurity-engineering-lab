@@ -12,6 +12,8 @@ AUTH = DNS+'requirements-auth.txt'
 
 # Command arguments are repository constants. No user input becomes a path or command.
 EXERCISES = (
+    ('tcp-reset-context', ('projects/network-defense/tcp-reset-review/application_context.py', 'demo'),
+     'standard-library', 'Join saved application claims while preserving all recorded TCP reset findings'),
     ('cloudtrail-archive', ('projects/cloud-security/aws-cost-plan/demo_cloudtrail_archive.py',),
      'standard-library', 'Restore and reproduce a synthetic CloudTrail case and exact originals'),
     ('arp-compare', ('projects/network-defense/arp-consistency/demo_comparison.py',),

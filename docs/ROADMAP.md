@@ -182,7 +182,11 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   or a deployed sensor. Retained reports now reproduce all fields from original
   source bytes and independently supplied scope/window requirements, returning
   a minimized unsigned summary. Historical model replay, source authentication
-  and live sensor validation remain unfinished.
+  and live sensor validation remain unfinished. A separate application-context
+  workflow now joins independently pinned, time-bounded UID claims to selected
+  reset evidence. All original findings remain intact; missing context is explicit
+  and supplied outcomes never resolve findings or establish a reset cause. Native
+  private retention and complete replay work without a live application or sensor.
 - [x] Add a defensive signal and expected evidence for the first exercise. Findings
   link the prior and current observation lines and explicitly avoid claiming spoofing.
   Optional DHCP-aware reconciliation distinguishes an expected reassignment from an
