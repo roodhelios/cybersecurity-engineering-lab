@@ -64,9 +64,10 @@ python -m lab run dns-sources
 python -m lab run asset-identity
 python -m lab run osquery-hosts
 python -m lab run tcp-reset-context
+python -m lab run tcp-reset-quality
 ```
 
-The catalog contains 17 fixed exercises. The first eight use only the standard
+The catalog contains 18 fixed exercises. The first nine use only the standard
 library. `arp-compare` returns `arp_comparison_exercise_passed` and reproduces both
 saved synthetic input sets. `malware-notes` returns `report_type: behavior-note-coverage`
 with two claimed observations and one unlinked observation. It opens no sample.
@@ -76,6 +77,12 @@ supplied application claims and leaving one connection's context missing. Its
 [context workflow](projects/network-defense/tcp-reset-review/APPLICATION_CONTEXT.md)
 retains both original pins and row references. It does not suppress findings or
 establish reset cause, application honesty or malicious activity.
+
+`tcp-reset-quality` keeps the same finding and shows one reset connection with a
+reported gap/loss interval, one with a no-ACK interval and one without a supplied
+measurement. The [capture-quality guide](projects/network-defense/tcp-reset-review/CAPTURE_QUALITY.md)
+explains private retention and complete replay. Timestamp coverage is not proof of
+sensor association, capture completeness or reset cause.
 
 `asset-identity` reviews two mock sources: seven supplied host records become six
 review groups, with one matching group and one unresolved identifier component.
