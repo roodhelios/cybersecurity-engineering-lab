@@ -20,9 +20,9 @@ class LabEntryPointTests(unittest.TestCase):
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(main(['list', '--format', 'json']), 0)
             rows = json.loads(output.getvalue())['exercises']
-            self.assertEqual(len(rows), 17)
-            self.assertEqual(len({row['name'] for row in rows}), 17)
-            self.assertEqual(sum(row['dependencies'] == 'standard-library' for row in rows), 8)
+            self.assertEqual(len(rows), 18)
+            self.assertEqual(len({row['name'] for row in rows}), 18)
+            self.assertEqual(sum(row['dependencies'] == 'standard-library' for row in rows), 9)
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(main(['list']), 0)
             self.assertIn('requirements-auth.txt', output.getvalue())
@@ -46,7 +46,8 @@ class LabEntryPointTests(unittest.TestCase):
         self.assertNotIn(str(ROOT), errors.getvalue())
 
     def test_actual_standard_library_commands_run_from_another_working_directory(self):
-        expected = {'tcp-reset-context': 'tcp_reset_context_exercise_passed',
+        expected = {'tcp-reset-quality': 'tcp_reset_capture_quality_exercise_passed',
+                    'tcp-reset-context': 'tcp_reset_context_exercise_passed',
                     'cloudtrail-archive': 'cloudtrail_archive_exercise_passed',
                     'arp-compare': 'arp_comparison_exercise_passed', 'malware-notes': None,
                     'zeek-review': 'zeek_review_exercise_passed',

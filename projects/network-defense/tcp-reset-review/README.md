@@ -149,5 +149,8 @@ CLI. No live service, packet capture, attack tool or firewall change is involved
 The separate [application-context workflow](APPLICATION_CONTEXT.md) now joins pinned
 UID/time/outcome claims while retaining every original finding and missing-context
 state. Try `python -m lab run tcp-reset-context` from the root. It neither suppresses
-findings nor establishes their cause. Sensor-quality evidence, live packet evidence
-and authenticated collection remain separate unfinished work.
+findings nor establishes their cause. The separate
+[capture-quality review](CAPTURE_QUALITY.md) now places saved measurement intervals
+beside unchanged findings with explicit missing/no-ACK states. Try
+`python -m lab run tcp-reset-quality`. Live packet evidence, authenticated sensor
+association and collection completeness remain unfinished.

@@ -187,6 +187,11 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   reset evidence. All original findings remain intact; missing context is explicit
   and supplied outcomes never resolve findings or establish a reset cause. Native
   private retention and complete replay work without a live application or sensor.
+  A separate saved capture-loss review now binds exact originals and peer selection,
+  links measurement intervals to finding timestamps, and retains missing/no-ACK
+  states beside unchanged findings. Zero loss never establishes complete capture.
+  Native private retention and complete replay work with synthetic data; live
+  sensor association, clock alignment and independently measured quality remain unverified.
 - [x] Add a defensive signal and expected evidence for the first exercise. Findings
   link the prior and current observation lines and explicitly avoid claiming spoofing.
   Optional DHCP-aware reconciliation distinguishes an expected reassignment from an
