@@ -12,6 +12,8 @@ AUTH = DNS+'requirements-auth.txt'
 
 # Command arguments are repository constants. No user input becomes a path or command.
 EXERCISES = (
+    ('tcp-reset-case', ('projects/network-defense/tcp-reset-review/evidence_case.py', 'demo'),
+     'standard-library', 'Reproduce application and capture claims against one saved connection export'),
     ('tcp-reset-quality', ('projects/network-defense/tcp-reset-review/capture_quality.py', 'demo'),
      'standard-library', 'Review saved capture-loss intervals without suppressing reset findings'),
     ('tcp-reset-context', ('projects/network-defense/tcp-reset-review/application_context.py', 'demo'),

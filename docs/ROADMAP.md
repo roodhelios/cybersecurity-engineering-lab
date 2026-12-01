@@ -192,6 +192,10 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   states beside unchanged findings. Zero loss never establishes complete capture.
   Native private retention and complete replay work with synthetic data; live
   sensor association, clock alignment and independently measured quality remain unverified.
+  A combined evidence case now binds both native reviews to one original connection
+  snapshot and common settings. Joint finding-connection rows retain application
+  and measurement references without treating supplied claims as corroboration.
+  Private retention and complete replay are available from the root exercise catalog.
 - [x] Add a defensive signal and expected evidence for the first exercise. Findings
   link the prior and current observation lines and explicitly avoid claiming spoofing.
   Optional DHCP-aware reconciliation distinguishes an expected reassignment from an
