@@ -7,6 +7,53 @@ thresholds. It retains their complete reports and adds one joint row per selecte
 finding connection, with original line, UID, application context and measurement
 reference. It was added with assistant support and uses no live sensor or traffic.
 
+## Review finding connections in a private table
+
+The separate CSV command reproduces the complete retained case against all three
+originals and independently selected settings before exporting one row per finding
+connection. From the repository root, first try:
+
+```sh
+python projects/network-defense/tcp-reset-review/evidence_case_table.py demo
+```
+
+Expect `tcp_reset_case_table_exercise_passed`, one finding, three rows and one
+missing application row. The temporary CSV retains connection lines 1, 3 and 5,
+context record indexes 1, 0 and empty, and measurement lines 1, 2 and empty.
+Context indexes are zero-based array positions. Source and measurement lines are
+one-based physical JSONL lines. Missing application evidence has an explicit
+`application_state: missing`; missing measurements retain `no_measurement_supplied`.
+No missing evidence is converted into a benign outcome.
+
+After retaining a case with the commands below, export its reviewed table:
+
+```sh
+python projects/network-defense/tcp-reset-review/evidence_case_table.py create \
+  /private/connections.jsonl /private/application-context.json /private/capture-loss.jsonl \
+  /private/case.json --expected-source-sha256 "$SOURCE_SHA256" \
+  --expected-context-sha256 "$CONTEXT_SHA256" --expected-loss-sha256 "$LOSS_SHA256" \
+  --expected-report-sha256 "$CASE_SHA256" --scope owned --peer fixture-worker \
+  --min-resets 3 --window-seconds 60 --context-skew-seconds 2 \
+  --output /private/new-case-table.csv
+```
+
+Use your separately reviewed scope, peer, thresholds and original/case pins. For
+recipient replay, replace `create` with `verify`, replace `--output` with `--table`,
+and add `--expected-table-sha256 "$TABLE_SHA256"` from the independently retained
+creation summary. Replay regenerates the entire CSV from a fully reproduced case;
+repinning edited table bytes is insufficient.
+
+The fixed seven-column CSV omits UIDs, addresses, peer labels and raw original
+content. Display values come only from verified integer references, fixed missing
+states and allowlisted native outcome/signal labels, not arbitrary spreadsheet
+formulas. With zero findings the CSV contains its header only, and the summary
+reports zero rows. That is not a safe verdict. The table is bounded to 4 MiB,
+published exclusively as mode 0600, and read with the existing no-follow bounded
+reader. Inputs remain unchanged. Use private trusted ancestors and cooperative
+writers; reports remain unsigned and current-model only. This does not establish
+capture authenticity, clock alignment, sensor association or reset cause, and it
+performs no network or remediation action. Prepared with assistant support.
+
 ## Temporary synthetic exercise
 
 From the repository root:
