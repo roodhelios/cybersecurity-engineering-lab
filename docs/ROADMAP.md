@@ -196,6 +196,9 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   snapshot and common settings. Joint finding-connection rows retain application
   and measurement references without treating supplied claims as corroboration.
   Private retention and complete replay are available from the root exercise catalog.
+  A separate private CSV now reproduces that complete case before exporting one
+  minimized row per finding connection. Original line/record references and missing
+  context/measurement states remain visible; addresses and UIDs are omitted.
 - [x] Add a defensive signal and expected evidence for the first exercise. Findings
   link the prior and current observation lines and explicitly avoid claiming spoofing.
   Optional DHCP-aware reconciliation distinguishes an expected reassignment from an

@@ -91,6 +91,13 @@ The [combined case guide](projects/network-defense/tcp-reset-review/EVIDENCE_CAS
 shows private retention and complete replay. All findings and missing states remain
 visible. Joining claims does not establish independent corroboration or clock alignment.
 
+For table review of that combined case, run
+`python projects/network-defense/tcp-reset-review/evidence_case_table.py demo`.
+Its [private CSV workflow](projects/network-defense/tcp-reset-review/EVIDENCE_CASE.md#review-finding-connections-in-a-private-table)
+reproduces every case field first, then exports original line/record references,
+application claims and capture signals with missing evidence explicit. Addresses
+and UIDs are omitted, and no finding is suppressed.
+
 `asset-identity` reviews two mock sources: seven supplied host records become six
 review groups, with one matching group and one unresolved identifier component.
 The [identity review guide](projects/asset-intelligence/asset-identity-review/README.md)
