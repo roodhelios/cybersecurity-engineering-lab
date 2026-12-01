@@ -1,5 +1,10 @@
 # Offline TCP reset review
 
+For one combined review of the saved connection, application and capture-loss
+originals, start with `python -m lab run tcp-reset-case` from the repository root.
+The [combined evidence case](EVIDENCE_CASE.md) retains both native reports and a
+per-connection view while preserving every finding and missing-evidence state.
+
 Review repeated reset-state claims in a saved Zeek JSON `conn.log`. This is a
 standard-library Python exercise. It reads one local file and never captures,
 generates, transmits or replays traffic. It does not run Zeek or require packets.
