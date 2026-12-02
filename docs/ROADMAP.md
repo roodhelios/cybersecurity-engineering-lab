@@ -230,6 +230,9 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   keeps mappings linked to report observations and preserves version 1 compatibility.
   A bounded coverage review now reports phase/category counts and unlinked observation
   IDs without raw evidence text. Version-1 mapping coverage stays unknown, not zero.
+  A separate inert-note review binds selected evidence claims to independently pinned
+  text lines and quote hashes, retaining missing references as explicit review gaps.
+  Byte agreement does not establish semantic support, source truth or sample behavior.
 
 ## Definition of done for every pull request
 
