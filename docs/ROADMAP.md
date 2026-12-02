@@ -232,7 +232,9 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   IDs without raw evidence text. Version-1 mapping coverage stays unknown, not zero.
   A separate inert-note review binds selected evidence claims to independently pinned
   text lines and quote hashes, retaining missing references as explicit review gaps.
-  Byte agreement does not establish semantic support, source truth or sample behavior.
+  A recipient can reproduce the complete retained review from the independently
+  selected original report, notes and reference manifest. Byte agreement does not
+  establish semantic support, source truth or sample behavior.
 
 ## Definition of done for every pull request
 
