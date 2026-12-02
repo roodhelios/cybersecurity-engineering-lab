@@ -47,7 +47,7 @@ shows retained-file commands, publication bounds and trust requirements.
 | Asset identity | Review mock sources or a pinned saved osquery export, retaining unresolved identifier conflicts | [Identity review](projects/asset-intelligence/asset-identity-review/README.md), [saved host import](projects/asset-intelligence/asset-identity-review/OSQUERY_REVIEW.md) |
 | Network defense | Reconcile saved ARP changes and Linux neighbor snapshots with supporting evidence | [ARP consistency](projects/network-defense/arp-consistency/README.md) |
 | TCP reset triage | Group saved Zeek reset-state claims with original-line references | [TCP reset review](projects/network-defense/tcp-reset-review/README.md) |
-| Safe malware analysis | Validate and compare inert behavior notes; optionally run a YARA text-fixture exercise | [Analysis exercises](projects/malware_analysis/README.md) |
+| Safe malware analysis | Validate inert behavior notes and bind evidence claims to pinned text lines; optionally run a YARA text-fixture exercise | [Analysis exercises](projects/malware_analysis/README.md) |
 
 The [detailed workflow reference](docs/local-workflows.md) preserves the existing
 commands, expected results and retained-evidence links. Each project guide explains
