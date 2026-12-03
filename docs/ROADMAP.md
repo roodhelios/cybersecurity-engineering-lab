@@ -179,7 +179,11 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   by responder service and exact reset state, selects one bounded strongest window,
   and retains original-line/digest evidence. It has a synthetic quickstart and
   private report retention. This does not establish reset injection, sender identity
-  or a deployed sensor. Retained reports now reproduce all fields from original
+  or a deployed sensor. Native plain/gzip Zeek text logs now feed the unchanged reset
+  rules through the existing importer, preserving exact decimal timestamps and
+  separate original-line references. Private reports reproduce from the exact original
+  and selected settings. This does not authenticate a sensor or extend the combined
+  context workflow. Retained JSON reports now reproduce all fields from original
   source bytes and independently supplied scope/window requirements, returning
   a minimized unsigned summary. Historical model replay, source authentication
   and live sensor validation remain unfinished. A separate application-context

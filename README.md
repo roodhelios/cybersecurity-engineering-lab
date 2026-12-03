@@ -55,6 +55,12 @@ its input contract, tests and limits. Existing script/module commands still work
 
 ## Try another bundled exercise
 
+For a saved native Zeek text `conn.log`, including gzip, run
+`python projects/network-defense/tcp-reset-review/zeek_text_review.py demo`. The
+[text reset-review guide](projects/network-defense/tcp-reset-review/ZEEK_TEXT.md)
+shows private retention and complete reproduction, with original text-line evidence
+kept separate from derived JSON Lines references.
+
 ```bash
 python -m lab list --format json
 python -m lab run arp-compare
