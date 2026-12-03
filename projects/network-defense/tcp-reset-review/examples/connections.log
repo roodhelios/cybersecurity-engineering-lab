@@ -1,0 +1,15 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	conn
+#open	2026-10-29-01-00-00
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	conn_state	history
+#types	time	string	addr	port	addr	port	enum	string	string
+1793235600.0	Cfixture1	192.0.2.10	50001	198.51.100.20	443	tcp	RSTR	ShADadr
+1793235610.0	Cfixture2	192.0.2.11	50002	198.51.100.20	443	tcp	SF	ShADadFf
+1793235630.0	Cfixture3	192.0.2.12	50003	198.51.100.20	443	tcp	RSTR	ShADadr
+1793235640.0	Cfixture4	192.0.2.13	50004	198.51.100.20	443	tcp	REJ	Sr
+1793235660.0	Cfixture5	192.0.2.14	50005	198.51.100.20	443	tcp	RSTR	ShADadr
+1793235661.0	Cfixture6	192.0.2.15	50006	198.51.100.20	443	tcp	RSTOS0	SR
+#close	2026-10-29-01-02-00

@@ -9,6 +9,10 @@ Review repeated reset-state claims in a saved Zeek JSON `conn.log`. This is a
 standard-library Python exercise. It reads one local file and never captures,
 generates, transmits or replays traffic. It does not run Zeek or require packets.
 
+For plain/gzip tab-separated logs, use the separate [native text workflow](ZEEK_TEXT.md)
+and `python projects/network-defense/tcp-reset-review/zeek_text_review.py demo`.
+The JSON input contract and commands below keep their existing behavior.
+
 ## Run the synthetic example
 
 From the repository root, Python 3.11+ on POSIX:
