@@ -61,6 +61,12 @@ For a saved native Zeek text `conn.log`, including gzip, run
 shows private retention and complete reproduction, with original text-line evidence
 kept separate from derived JSON Lines references.
 
+For the same original log with saved application and capture-loss claims, run
+`python -m lab run tcp-reset-text-case`. The
+[original-text case guide](projects/network-defense/tcp-reset-review/ZEEK_TEXT_CASE.md)
+reproduces the complete combined review and maps every selected connection back to
+its decompressed text line, without retaining a converted JSONL file.
+
 ```bash
 python -m lab list --format json
 python -m lab run arp-compare
@@ -74,7 +80,7 @@ python -m lab run tcp-reset-quality
 python -m lab run tcp-reset-case
 ```
 
-The catalog contains 19 fixed exercises. The first ten use only the standard
+The catalog contains 20 fixed exercises. The first eleven use only the standard
 library. `arp-compare` returns `arp_comparison_exercise_passed` and reproduces both
 saved synthetic input sets. `malware-notes` returns `report_type: behavior-note-coverage`
 with two claimed observations and one unlinked observation. It opens no sample.
