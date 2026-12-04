@@ -182,8 +182,10 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   or a deployed sensor. Native plain/gzip Zeek text logs now feed the unchanged reset
   rules through the existing importer, preserving exact decimal timestamps and
   separate original-line references. Private reports reproduce from the exact original
-  and selected settings. This does not authenticate a sensor or extend the combined
-  context workflow. Retained JSON reports now reproduce all fields from original
+  and selected settings. A separate original-text case adapter now joins the same
+  application and capture claims through the unchanged native combined workflow,
+  mapping finding connections back to decompressed text lines without retaining
+  intermediate JSONL. It does not authenticate a sensor. Retained JSON reports now reproduce all fields from original
   source bytes and independently supplied scope/window requirements, returning
   a minimized unsigned summary. Historical model replay, source authentication
   and live sensor validation remain unfinished. A separate application-context

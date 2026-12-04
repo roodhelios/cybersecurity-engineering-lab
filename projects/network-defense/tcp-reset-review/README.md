@@ -163,3 +163,8 @@ findings nor establishes their cause. The separate
 beside unchanged findings with explicit missing/no-ACK states. Try
 `python -m lab run tcp-reset-quality`. Live packet evidence, authenticated sensor
 association and collection completeness remain unfinished.
+
+The combined case also accepts an original plain/gzip Zeek text log through the
+[original-text adapter](ZEEK_TEXT_CASE.md). Run `python -m lab run tcp-reset-text-case`
+from the repository root. The native JSONL case remains nested and unchanged;
+separate mapped rows retain original decompressed line numbers and row digests.

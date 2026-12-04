@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import zlib
 
 import tcp_reset_review as reset
 from verify_report import _canonical, _read_report, MAX_REPORT_BYTES
@@ -28,13 +29,17 @@ def _pin(data, expected, limit):
         raise ValueError('selected bytes differ from the independent pin or exceed bounds')
 
 
-def review_text(data, *, expected_input_sha256, scope, min_resets, window_seconds):
+def _convert_text(data, *, expected_input_sha256):
+    """Return bounded derived bytes and original references for trusted local workflows."""
     _pin(data, expected_input_sha256, reset.MAX_BYTES)
     expanded = data
     compressed = data.startswith(b'\x1f\x8b')
     if compressed:
-        with gzip.GzipFile(fileobj=BytesIO(data)) as source:
-            expanded = source.read(reset.MAX_BYTES+1)
+        try:
+            with gzip.GzipFile(fileobj=BytesIO(data)) as source:
+                expanded = source.read(reset.MAX_BYTES+1)
+        except zlib.error:
+            raise ValueError('invalid compressed connection log') from None
     if len(expanded) > reset.MAX_BYTES:
         raise ValueError('expanded connection log exceeds 8 MiB')
     events = import_conn_log(StringIO(expanded.decode('utf-8')))
@@ -59,6 +64,12 @@ def review_text(data, *, expected_input_sha256, scope, min_resets, window_second
         converted.append('{"ts":'+format(Decimal(timestamp),'f')+','+body[1:])
         originals.append(dict(original_line=line, original_line_sha256=_digest(raw)))
     derived = ('\n'.join(converted)+'\n').encode('ascii')
+    return derived, originals, compressed, len(expanded)
+
+
+def review_text(data, *, expected_input_sha256, scope, min_resets, window_seconds):
+    derived, originals, compressed, expanded_bytes = _convert_text(
+        data, expected_input_sha256=expected_input_sha256)
     native = reset.review_bytes(derived, scope=scope, min_resets=min_resets, window_seconds=window_seconds)
     references = []
     for finding_number, finding in enumerate(native['findings'], 1):
@@ -67,7 +78,7 @@ def review_text(data, *, expected_input_sha256, scope, min_resets, window_second
                 uid=evidence['uid'], **originals[evidence['line']-1]))
     result = dict(schema_version=1, report_type='original-zeek-tcp-reset-review', scope=scope,
         input_sha256=expected_input_sha256, compression='gzip' if compressed else 'none',
-        input_bytes=len(data), expanded_bytes=len(expanded), reset_review=native,
+        input_bytes=len(data), expanded_bytes=expanded_bytes, reset_review=native,
         original_finding_references=references,
         interpretation='The existing trusted text importer and unchanged reset rules review these exact '
             'saved bytes. Native evidence identifies derived JSONL lines; the separate reference list '

@@ -20,9 +20,9 @@ class LabEntryPointTests(unittest.TestCase):
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(main(['list', '--format', 'json']), 0)
             rows = json.loads(output.getvalue())['exercises']
-            self.assertEqual(len(rows), 19)
-            self.assertEqual(len({row['name'] for row in rows}), 19)
-            self.assertEqual(sum(row['dependencies'] == 'standard-library' for row in rows), 10)
+            self.assertEqual(len(rows), 20)
+            self.assertEqual(len({row['name'] for row in rows}), 20)
+            self.assertEqual(sum(row['dependencies'] == 'standard-library' for row in rows), 11)
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(main(['list']), 0)
             self.assertIn('requirements-auth.txt', output.getvalue())
@@ -46,7 +46,8 @@ class LabEntryPointTests(unittest.TestCase):
         self.assertNotIn(str(ROOT), errors.getvalue())
 
     def test_actual_standard_library_commands_run_from_another_working_directory(self):
-        expected = {'tcp-reset-case': 'tcp_reset_evidence_case_exercise_passed',
+        expected = {'tcp-reset-text-case': 'zeek_text_evidence_case_exercise_passed',
+                    'tcp-reset-case': 'tcp_reset_evidence_case_exercise_passed',
                     'tcp-reset-quality': 'tcp_reset_capture_quality_exercise_passed',
                     'tcp-reset-context': 'tcp_reset_context_exercise_passed',
                     'cloudtrail-archive': 'cloudtrail_archive_exercise_passed',
