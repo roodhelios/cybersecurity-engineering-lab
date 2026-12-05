@@ -37,6 +37,8 @@ EXERCISES = (
      'standard-library', 'Review a pinned saved osquery host export with explicit peer claims'),
     ('asset-source-auth', ('projects/asset-intelligence/asset-identity-review/source_auth.py', 'demo'),
      AUTH, 'Authenticate each expected source key and reproduce its received identity review'),
+    ('host-responsibility', ('projects/asset-intelligence/asset-identity-review/demo_host_responsibility.py',),
+     AUTH, 'Verify one enrolled owner-key acceptance while retaining every pending or blocked host group'),
     ('dns-recipient', (DNS+'demo_authorized_handoff.py',), AUTH,
      'Check recipient-signed requirements using temporary keys'),
     ('dns-reviewers', (DNS+'demo_reviewer_handoff.py',), AUTH,

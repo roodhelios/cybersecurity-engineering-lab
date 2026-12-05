@@ -80,7 +80,7 @@ python -m lab run tcp-reset-quality
 python -m lab run tcp-reset-case
 ```
 
-The catalog contains 20 fixed exercises. The first eleven use only the standard
+The catalog contains 21 fixed exercises. The first eleven use only the standard
 library. `arp-compare` returns `arp_comparison_exercise_passed` and reproduces both
 saved synthetic input sets. `malware-notes` returns `report_type: behavior-note-coverage`
 with two claimed observations and one unlinked observation. It opens no sample.
@@ -142,6 +142,13 @@ For a local issuer handover, run
 The [handover guide](projects/asset-intelligence/asset-identity-review/SOURCE_ISSUER_ROTATION.md)
 requires old-key authorization and a new-key successor before replacing the selected
 head. Independent checkpoint delivery and compromised-root recovery remain unfinished.
+
+To add an enrolled team's signed review responsibility without hiding unresolved
+host groups, run `python -m lab run host-responsibility`. The
+[host responsibility guide](projects/asset-intelligence/asset-identity-review/HOST_RESPONSIBILITY.md)
+reproduces all source claims before verifying an exact group-scoped acceptance.
+Its temporary exercise accepts one of six groups and retains five pending or
+blocked groups. It does not establish asset ownership or exclusive assignment.
 
 `osquery-hosts` reviews two saved native-format host rows with a peer source under
 a separately pinned context: four records, three groups and one matched UUID claim.

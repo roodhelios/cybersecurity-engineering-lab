@@ -143,8 +143,13 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
 - [x] Build a bounded explainable risk model for reviewed DNS mismatches, with
   explicit impact, exposure and authorization inputs, observation binding and clipping/
   band boundary tests. This is lab triage, not calibrated general asset risk.
-- [ ] Create remediation prioritization and ownership workflows. Explicit routed-team
-  response claims now bind an exact DNS finding revision and preserve pending status.
+- [ ] Create remediation prioritization and ownership workflows.
+  A separate host responsibility roster now verifies an enrolled owner-key
+  acceptance for an exact reproduced, conflict-free multi-source group and retains
+  every pending/blocked group. Its native signed CLI exercise and recipient replay
+  work locally. This is selected review responsibility, not accepted operational
+  asset ownership, human enrollment, exclusive assignment or remediation.
+  Explicit routed-team response claims now bind an exact DNS finding revision and preserve pending status.
   Optional local review queues now prioritize explicit risk bands and preserve
   unassessed work, response claims and review suggestions. Explicit enrolled-key
   acceptance of one exact review task now uses a separate signature purpose,
