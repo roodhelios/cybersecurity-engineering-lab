@@ -39,6 +39,8 @@ EXERCISES = (
      AUTH, 'Authenticate each expected source key and reproduce its received identity review'),
     ('host-responsibility', ('projects/asset-intelligence/asset-identity-review/demo_host_responsibility.py',),
      AUTH, 'Verify one enrolled owner-key acceptance while retaining every pending or blocked host group'),
+    ('host-assignment', ('projects/asset-intelligence/asset-identity-review/demo_host_assignment.py',),
+     AUTH, 'Retain an exact host review assignment and an operator-selected successor in native SQLite'),
     ('dns-recipient', (DNS+'demo_authorized_handoff.py',), AUTH,
      'Check recipient-signed requirements using temporary keys'),
     ('dns-reviewers', (DNS+'demo_reviewer_handoff.py',), AUTH,

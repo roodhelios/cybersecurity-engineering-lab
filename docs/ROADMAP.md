@@ -149,6 +149,11 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   every pending/blocked group. Its native signed CLI exercise and recipient replay
   work locally. This is selected review responsibility, not accepted operational
   asset ownership, human enrollment, exclusive assignment or remediation.
+  A separate native SQLite host journal now records exact-review assignments and
+  operator-selected owner/key policy replacements under atomic predecessor checks.
+  Current retries are idempotent; competing native processes have one local winner.
+  Old-owner release, journal enrollment, checkpoints and global exclusivity remain
+  unimplemented. This does not complete operational ownership or remediation.
   Explicit routed-team response claims now bind an exact DNS finding revision and preserve pending status.
   Optional local review queues now prioritize explicit risk bands and preserve
   unassessed work, response claims and review suggestions. Explicit enrolled-key
