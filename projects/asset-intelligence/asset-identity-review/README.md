@@ -5,6 +5,12 @@ It compares explicitly supplied mock sources, groups equal strong identifiers an
 keeps contradictory components unresolved. It never discovers or contacts assets.
 Existing DNS formats and workflows are unchanged. Prepared with assistant support.
 
+The separate [host responsibility workflow](HOST_RESPONSIBILITY.md) now binds an
+enrolled owner-key acceptance to one exact reproduced group and review. Run
+`python -m lab run host-responsibility` for complete source-signature reproduction,
+acceptance and roster replay. It retains every pending/blocked group and does not
+establish actual asset ownership or perform remediation.
+
 The separate [source-constrained review](SOURCE_REQUIREMENTS.md) requires independently
 pinned ordered originals, permitted identifier kinds and capture-time bounds before
 grouping. Source IDs/timestamps remain unauthenticated claims; legacy formats remain.
