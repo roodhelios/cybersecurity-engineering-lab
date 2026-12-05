@@ -100,5 +100,8 @@ Changing the review instant requires fresh review-bound policy/claims. Repeated
 review of identical evidence is allowed. No exclusive assignment, current policy
 freshness, persistent replay protection, human identity, accepted operational asset
 identity, legal ownership or remediation is verified. Do not use it as a live CMDB.
-Next: independently reviewed ownership authority and a stateful assignment/transfer
-protocol before operational ownership or remediation decisions.
+The separate [local assignment journal](HOST_ASSIGNMENT.md) now retains fully
+reproduced acceptances and operator-selected policy replacements with exact
+predecessors. It does not verify an old owner's release or global exclusivity.
+Next: independently reviewed ownership authority and explicit release/transfer
+authorization before operational ownership or remediation decisions.
