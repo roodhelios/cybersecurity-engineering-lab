@@ -80,6 +80,8 @@ A policy edit with the same owner/key is not a transfer. Old acceptance digests
 cannot be reused. The operator must review the policy change independently.
 
 This is an operator-directed replacement with the successor's signed acceptance.
+Use the separate [consent-required journal](HOST_TRANSFER.md) when the old enrolled
+owner must authorize the exact successor. It does not silently upgrade this store.
 It does not require or verify the old owner's release, consent or identity. The
 predecessor digest is a consistency selection, not proof of human approval.
 `owner_release_verified` remains false. Do not describe this as mutual handover.

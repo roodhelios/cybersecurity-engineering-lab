@@ -80,7 +80,7 @@ python -m lab run tcp-reset-quality
 python -m lab run tcp-reset-case
 ```
 
-The catalog contains 22 fixed exercises. The first eleven use only the standard
+The catalog contains 23 fixed exercises. The first eleven use only the standard
 library. `arp-compare` returns `arp_comparison_exercise_passed` and reproduces both
 saved synthetic input sets. `malware-notes` returns `report_type: behavior-note-coverage`
 with two claimed observations and one unlinked observation. It opens no sample.
@@ -153,6 +153,10 @@ For a retained exact-review assignment and operator-selected successor, run
 `python -m lab run host-assignment`. The [local journal guide](projects/asset-intelligence/asset-identity-review/HOST_ASSIGNMENT.md)
 covers signed reproduction, atomic predecessor checks, retries and transfer limits.
 Copied or rolled-back journals do not establish global exclusivity.
+For a separate consent-required journal, run `python -m lab run host-transfer`.
+The [transfer guide](projects/asset-intelligence/asset-identity-review/HOST_TRANSFER.md)
+shows old-owner authorization bound to the exact successor acceptance. Unsigned
+replacement rejects; this does not establish human identity or global ownership.
 
 `osquery-hosts` reviews two saved native-format host rows with a peer source under
 a separately pinned context: four records, three groups and one matched UUID claim.

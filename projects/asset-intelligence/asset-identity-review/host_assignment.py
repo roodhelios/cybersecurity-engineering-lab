@@ -46,6 +46,12 @@ def _parent(path):
 
 
 class HostAssignments:
+    application_id = APPLICATION_ID
+    version = 1
+    purpose = 'lab-host-review-assignment-v1'
+    extra_fields = ()
+    consent_required = False
+
     def __init__(self, path):
         self.path = Path(path); self._check()
 
@@ -68,8 +74,8 @@ class HostAssignments:
             connection.execute('PRAGMA page_size=4096')
             with connection:
                 connection.execute(TABLE)
-                connection.execute('PRAGMA user_version=1')
-                connection.execute('PRAGMA application_id='+str(APPLICATION_ID))
+                connection.execute('PRAGMA user_version='+str(cls.version))
+                connection.execute('PRAGMA application_id='+str(cls.application_id))
         return cls(path)
 
     @contextmanager
@@ -82,8 +88,8 @@ class HostAssignments:
             if not write: connection.execute('PRAGMA query_only=ON')
             with connection:
                 connection.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
-                if (connection.execute('PRAGMA application_id').fetchone() != (APPLICATION_ID,) or
-                        connection.execute('PRAGMA user_version').fetchone() != (1,) or
+                if (connection.execute('PRAGMA application_id').fetchone() != (self.application_id,) or
+                        connection.execute('PRAGMA user_version').fetchone() != (self.version,) or
                         connection.execute('PRAGMA journal_mode').fetchone() != ('delete',) or
                         connection.execute('PRAGMA page_size').fetchone() != (4096,) or
                         connection.execute("SELECT type,name,sql FROM sqlite_master WHERE "
@@ -94,8 +100,8 @@ class HostAssignments:
                 if write: connection.execute('PRAGMA max_page_count='+str(MAX_DATABASE_BYTES//4096))
                 yield connection
 
-    @staticmethod
-    def _history(connection):
+    @classmethod
+    def _history(cls, connection):
         rows = connection.execute('SELECT sequence,assignment_sha256,record_json '
             'FROM assignment_event ORDER BY sequence LIMIT ?', (MAX_EVENTS+1,)).fetchall()
         if len(rows) > MAX_EVENTS: raise ValueError('assignment history bound exceeded')
@@ -103,9 +109,9 @@ class HostAssignments:
         for expected, (sequence, pin, raw) in enumerate(rows, 1):
             if sequence != expected or type(raw) is not str or len(raw.encode()) > 4096:
                 raise ValueError('invalid journal sequence or record bound')
-            value = _parse(raw.encode()); _exact(value, FIELDS); _pin(pin)
-            if (type(value['schema_version']) is not int or value['schema_version'] != 1 or
-                    value['purpose'] != 'lab-host-review-assignment-v1' or
+            value = _parse(raw.encode()); _exact(value, (*FIELDS, *cls.extra_fields)); _pin(pin)
+            if (type(value['schema_version']) is not int or value['schema_version'] != cls.version or
+                    value['purpose'] != cls.purpose or
                     value['scope'] not in ('synthetic', 'owned', 'authorized') or
                     type(value['revision']) is not int or not 1 <= value['revision'] <= MAX_EVENTS):
                 raise ValueError('invalid assignment record')
@@ -113,6 +119,7 @@ class HostAssignments:
             for field in ('source_review_sha256','group_id','group_sha256','policy_sha256',
                           'acceptance_sha256','roster_sha256','predecessor_sha256'): _pin(value[field])
             identity = tuple(value[k] for k in IDENTITY); previous = heads.get(identity)
+            cls._check_extension(value, previous)
             if (raw.encode() != _canonical(value) or pin != _digest(value) or
                     value['revision'] != (previous['revision']+1 if previous else 1) or
                     value['predecessor_sha256'] != (_digest(previous) if previous else ZERO) or
@@ -127,12 +134,26 @@ class HostAssignments:
     def inspect(self):
         with self._connection() as connection:
             rows, heads, _ = self._history(connection)
-        return dict(schema_version=1, report_type='host-review-assignment-heads', event_count=len(rows),
+        return dict(schema_version=self.version, report_type='host-review-assignment-heads', event_count=len(rows),
             assignments=[dict(record=v, assignment_sha256=_digest(v)) for _,v in sorted(heads.items())],
             historical_signatures_reverified=False, global_exclusivity_verified=False,
             storage_rollback_protection=False, asset_ownership_verified=False)
 
-    def apply(self, inputs, settings, policy, claims, *, group_id, expected_revision,
+    @staticmethod
+    def _check_extension(record, previous):
+        pass
+
+    @staticmethod
+    def _authorization_record(authorization):
+        if authorization is not None:
+            raise ValueError('this journal does not accept transfer authorization')
+        return {}
+
+    @staticmethod
+    def _authorize(record, previous, authorization, settings):
+        pass
+
+    def candidate(self, inputs, settings, policy, claims, *, group_id, expected_revision,
               expected_assignment_sha256, **options):
         _pin(expected_assignment_sha256); _pin(group_id)
         if type(expected_revision) is not int or not 0 <= expected_revision < MAX_EVENTS:
@@ -143,15 +164,27 @@ class HostAssignments:
         if row is None or row['state'] != 'accepted_review_responsibility':
             raise ValueError('selected exact group needs a verified owner acceptance')
         claim = next(c for c in _parse(claims)['claims'] if c['group_id'] == group_id)
-        record = dict(schema_version=1, purpose='lab-host-review-assignment-v1',
+        record = dict(schema_version=self.version, purpose=self.purpose,
             **{k:roster[k] for k in ('scope','namespace','audience','source_review_sha256')},
             group_id=group_id, group_sha256=row['group_sha256'], owner_id=row['owner_id'],
             key_id=claim['key_id'], policy_sha256=roster['policy_sha256'],
             acceptance_sha256=row['acceptance_sha256'], roster_sha256=_digest(roster),
             revision=expected_revision+1, predecessor_sha256=expected_assignment_sha256)
+        return record, roster
+
+    def apply(self, inputs, settings, policy, claims, *, group_id, expected_revision,
+              expected_assignment_sha256, authorization=None, **options):
+        record, roster = self.candidate(inputs, settings, policy, claims, group_id=group_id,
+            expected_revision=expected_revision, expected_assignment_sha256=expected_assignment_sha256, **options)
+        record.update(self._authorization_record(authorization))
+        if len(_canonical(record)) > 4096:
+            raise ValueError('assignment record bound exceeded')
         identity = tuple(record[k] for k in IDENTITY); pin = _digest(record)
         with self._connection(write=True) as connection:
             rows, heads, used = self._history(connection); prior = heads.get(identity)
+            selected = next((_parse(raw.encode()) for _, digest, raw in rows
+                             if digest == expected_assignment_sha256), None)
+            self._authorize(record, selected, authorization, settings)
             if prior == record:
                 inserted = False
             else:
@@ -169,7 +202,7 @@ class HostAssignments:
         return dict(status='host_review_assignment_recorded', assignment_sha256=pin,
             revision=record['revision'], inserted=inserted,
             group_count=len(roster['groups']), pending_or_blocked_group_count=roster['pending_or_blocked_group_count'],
-            predecessor_checked=True, owner_release_verified=False,
+            predecessor_checked=True, owner_release_verified=self.consent_required and record['revision'] > 1,
             global_exclusivity_verified=False, storage_rollback_protection=False,
             asset_ownership_verified=False, remediation_performed=False)
 

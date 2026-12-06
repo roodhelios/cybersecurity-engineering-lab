@@ -152,7 +152,11 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   A separate native SQLite host journal now records exact-review assignments and
   operator-selected owner/key policy replacements under atomic predecessor checks.
   Current retries are idempotent; competing native processes have one local winner.
-  Old-owner release, journal enrollment, checkpoints and global exclusivity remain
+  A separate version-2 profile now requires an enrolled old-owner transfer consent
+  for the exact predecessor and reproduced successor acceptance. Its native exercise
+  rejects unsigned transfers, verifies both signatures and retains their digest link.
+  Competing native processes have one local winner; version-1 journals stay separate.
+  Standalone release, journal enrollment, checkpoints and global exclusivity remain
   unimplemented. This does not complete operational ownership or remediation.
   Explicit routed-team response claims now bind an exact DNS finding revision and preserve pending status.
   Optional local review queues now prioritize explicit risk bands and preserve

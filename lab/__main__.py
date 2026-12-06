@@ -41,6 +41,8 @@ EXERCISES = (
      AUTH, 'Verify one enrolled owner-key acceptance while retaining every pending or blocked host group'),
     ('host-assignment', ('projects/asset-intelligence/asset-identity-review/demo_host_assignment.py',),
      AUTH, 'Retain an exact host review assignment and an operator-selected successor in native SQLite'),
+    ('host-transfer', ('projects/asset-intelligence/asset-identity-review/host_transfer.py',),
+     AUTH, 'Require old-owner consent and successor acceptance for one exact local review transfer'),
     ('dns-recipient', (DNS+'demo_authorized_handoff.py',), AUTH,
      'Check recipient-signed requirements using temporary keys'),
     ('dns-reviewers', (DNS+'demo_reviewer_handoff.py',), AUTH,
