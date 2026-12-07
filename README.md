@@ -157,6 +157,10 @@ For a separate consent-required journal, run `python -m lab run host-transfer`.
 The [transfer guide](projects/asset-intelligence/asset-identity-review/HOST_TRANSFER.md)
 shows old-owner authorization bound to the exact successor acceptance. Unsigned
 replacement rejects; this does not establish human identity or global ownership.
+To carry that version-2 flow through actual local files, run
+`python projects/asset-intelligence/asset-identity-review/host_transfer_cli.py demo`.
+The [file-based commands](projects/asset-intelligence/asset-identity-review/HOST_TRANSFER.md#use-local-files-without-a-custom-python-script)
+cover candidate review, private-key signing, application and inspection without a custom script.
 
 `osquery-hosts` reviews two saved native-format host rows with a peer source under
 a separately pinned context: four records, three groups and one matched UUID claim.

@@ -39,7 +39,8 @@ pins, scope, namespace, audience and review instant. Create a new absolute priva
 database with `ConsentedHostAssignments.create(path)` and record the first fully
 verified acceptance using `apply`, with revision 0 and the all-zero predecessor.
 The [assignment guide](HOST_ASSIGNMENT.md) describes common arguments and private
-filesystem requirements. The legacy command-line journal remains version 1.
+filesystem requirements. `host_assignment.py` remains version 1. The separate
+`host_transfer_cli.py` below uses only the consent-required version-2 profile.
 
 For a transfer, `options` contains the new policy and acceptance pins plus the
 separately retained prior revision and assignment digest. `settings` and `inputs`
@@ -76,6 +77,82 @@ Current identical retries are idempotent; stale competing transfers reject. Nati
 two-process regression coverage establishes one local winner. The committed record
 retains the exact consent byte digest. `owner_release_verified` is true for a
 verified transfer, not for the initial assignment or an unassigned release.
+
+## Use local files without a custom Python script
+
+Run the complete file-based exercise from the repository root:
+
+```bash
+python projects/asset-intelligence/asset-identity-review/host_transfer_cli.py demo
+```
+
+It reaches `host_transfer_cli_exercise_passed` with two retained events inside a
+temporary journal, verified old-owner consent and an idempotent retry. All source
+files, signing keys, candidate, consent and receipts are temporary. Prepared with
+Codex assistance and tested with native SQLite and Ed25519, without a network.
+
+For separately prepared authorized files, use this Bash pattern. Paths must be
+absolute; database and outputs need an existing owned mode-0700 parent. Substitute
+independently selected pins and settings. Computing a pin from an untrusted received
+file does not establish its authority. The [responsibility guide](HOST_RESPONSIBILITY.md)
+prepares source evidence, policy and acceptance files. Keep these private.
+
+```bash
+cli=projects/asset-intelligence/asset-identity-review/host_transfer_cli.py
+python "$cli" init "$DATABASE"
+
+# Select one exact group's policy and acceptance, initially at revision 0 with
+# a predecessor of 64 zeroes. For a transfer, select the new policy/acceptance
+# and the prior receipt's exact revision and assignment digest instead.
+review=("$DATABASE" "$SOURCE_ONE" "$SOURCE_TWO"
+  --requirements "$REQUIREMENTS" --expected-requirements-sha256 "$REQUIREMENTS_PIN"
+  --authority "$SOURCE_AUTHORITY" --expected-authority-sha256 "$AUTHORITY_PIN"
+  --bundle "$SOURCE_BUNDLE" --expected-bundle-sha256 "$BUNDLE_PIN"
+  --policy "$SELECTED_POLICY" --expected-policy-sha256 "$POLICY_PIN"
+  --claims "$SELECTED_ACCEPTANCES" --expected-claims-sha256 "$ACCEPTANCES_PIN"
+  --scope authorized --namespace "$NAMESPACE" --at "$REVIEW_AT"
+  --audience "$AUDIENCE" --group-id "$GROUP_ID"
+  --expected-revision "$PREVIOUS_REVISION" --expected-assignment-sha256 "$PREVIOUS_ASSIGNMENT_PIN")
+
+# Initial acceptance only. Retain the output receipt and its returned digest.
+python "$cli" apply "${review[@]}" --output "$INITIAL_RECEIPT"
+
+# Rebuild review above with the successor policy/acceptance and exact prior state.
+python "$cli" candidate "${review[@]}" --output "$CANDIDATE"
+# Independently retain the returned output_sha256 as CANDIDATE_PIN.
+```
+
+The old owner reviews that exact candidate, all source evidence and the selected
+time/policy. On the old owner's authorized local checkout and journal snapshot:
+
+```bash
+python "$cli" authorize "${review[@]}" \
+  --candidate "$CANDIDATE" --expected-candidate-sha256 "$CANDIDATE_PIN" \
+  --old-policy "$OLD_POLICY" --expected-old-policy-sha256 "$OLD_POLICY_PIN" \
+  --seed-file "$PRIVATE_OLD_OWNER_SEED" --issued-at "$ISSUED_AT" \
+  --expires-at "$EXPIRES_AT" --output "$CONSENT"
+# Carry the consent and independently retained output_sha256 to the writer.
+python "$cli" apply "${review[@]}" \
+  --old-policy "$OLD_POLICY" --expected-old-policy-sha256 "$OLD_POLICY_PIN" \
+  --consent "$CONSENT" --expected-consent-sha256 "$CONSENT_PIN" \
+  --output "$TRANSFER_RECEIPT"
+python "$cli" inspect "$DATABASE" --output "$NEW_HEADS"
+```
+
+The raw 32-byte seed must be an owned, single-link regular file with mode 0400 or
+0600. No key is generated or enrolled by these operational commands. Authorize
+reproduces every successor field and selects the current predecessor by its complete
+identity and digest before loading the private key. It never selects the first
+group. The writer revalidates consent and the predecessor inside the existing
+transaction; state changing after signing can still reject at apply time.
+
+Each command publishes a new mode-0600 output and prints only its status and digest.
+Known existing outputs reject before apply. Database commit and receipt publication
+are separate: a later publication failure can leave a committed event without a
+receipt. Preserve state and retry identical apply arguments with a new output path;
+the current exact retry reports `inserted: false`. Do not reset the database or
+silently advance predecessor settings. Inspection verifies linkage, not historical
+signatures, current policy freshness or storage rollback protection.
 
 ## Compatibility and trust limits
 
