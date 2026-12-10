@@ -158,8 +158,11 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   Competing native processes have one local winner; version-1 journals stay separate.
   File-based version-2 commands now reproduce a pinned candidate before old-owner
   signing, then apply the consent and retain a receipt. A complete temporary native
-  CLI exercise and copyable operational commands are available. Standalone release,
-  journal enrollment, checkpoints and global exclusivity remain
+  CLI exercise and copyable operational commands are available. A separate complete
+  logical-history checkpoint now checks every ordered event against an independent
+  pin and rejects an older valid copy relative to the selected state. It does not
+  enroll the journal or establish checkpoint freshness. Standalone release,
+  journal enrollment, protected checkpoint distribution and global exclusivity remain
   unimplemented. This does not complete operational ownership or remediation.
   Explicit routed-team response claims now bind an exact DNS finding revision and preserve pending status.
   Optional local review queues now prioritize explicit risk bands and preserve

@@ -167,12 +167,15 @@ revocation freshness remain external. Inspection checks logical history and cons
 digest links, not historical signatures or retained consent-file availability.
 Keep original policies, claims, consent bytes and receipts in private storage.
 
-The existing 8 MiB/1000-event journal and 4 KiB record bounds apply. Standalone
-release, independently protected enrollment/checkpoints, global exclusivity and
-writer fencing remain unfinished. A same-user rewrite, restored backup or copied
-journal can bypass local-history assumptions. No power-loss durability or hostile
-filesystem claim is made. Next: enroll the journal and independently retain exact
-checkpoints before using it as operational ownership state.
+The existing 8 MiB/1000-event journal and 4 KiB record bounds apply. The separate
+[complete history checkpoint](HOST_HISTORY_CHECKPOINT.md) now compares every logical
+event against an independently retained checkpoint pin and rejects an older valid
+copy relative to that pin. It does not enroll a journal or establish which checkpoint
+is latest. Standalone release, protected pin distribution, global exclusivity and
+writer fencing remain unfinished. Replacing both local state and its trusted pin
+bypasses that comparison. No power-loss durability or hostile-filesystem claim is
+made. Next: enroll the intended journal and distribute selected checkpoints before
+using it as operational ownership state.
 
 ```bash
 python -m unittest discover -s projects/asset-intelligence/asset-identity-review/tests -v

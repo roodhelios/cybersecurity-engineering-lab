@@ -55,6 +55,13 @@ its input contract, tests and limits. Existing script/module commands still work
 
 ## Try another bundled exercise
 
+To check a saved consent-required host journal against independently selected state,
+run `python -m lab run host-history-checkpoint` with the optional signing dependency
+described in the [checkpoint guide](projects/asset-intelligence/asset-identity-review/HOST_HISTORY_CHECKPOINT.md).
+The temporary native exercise completes a transfer and rejects an older valid copy
+against the later checkpoint pin. This checks exact logical history, not current
+policy freshness, enrolled database identity or operational asset ownership.
+
 For a saved native Zeek text `conn.log`, including gzip, run
 `python projects/network-defense/tcp-reset-review/zeek_text_review.py demo`. The
 [text reset-review guide](projects/network-defense/tcp-reset-review/ZEEK_TEXT.md)

@@ -43,6 +43,8 @@ EXERCISES = (
      AUTH, 'Retain an exact host review assignment and an operator-selected successor in native SQLite'),
     ('host-transfer', ('projects/asset-intelligence/asset-identity-review/host_transfer.py',),
      AUTH, 'Require old-owner consent and successor acceptance for one exact local review transfer'),
+    ('host-history-checkpoint', ('projects/asset-intelligence/asset-identity-review/demo_host_history_checkpoint.py',),
+     AUTH, 'Compare complete consent-required host history against an independently retained checkpoint'),
     ('dns-recipient', (DNS+'demo_authorized_handoff.py',), AUTH,
      'Check recipient-signed requirements using temporary keys'),
     ('dns-reviewers', (DNS+'demo_reviewer_handoff.py',), AUTH,
