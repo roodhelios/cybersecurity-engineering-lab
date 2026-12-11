@@ -10,6 +10,10 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
 - [x] Validate timestamps and network ports.
 - [x] Add a JSON Lines command-line interface.
 - [x] Add deterministic fixture files and golden-output tests.
+- [x] Publish normalized JSONL files only after complete validation, preserving the
+  prior output on malformed tails and ordinary I/O failures. Lines are bounded;
+  stdout/API streaming remains incremental and can retain a prefix. No total disk
+  quota, concurrent-writer fencing or power-loss durability claim is made.
 - [x] Map selected events to MITRE ATT&CK techniques without overstating confidence.
 - [x] Add correlation for repeated connection attempts in a bounded time window.
 - [x] Measure throughput and document the test environment.
