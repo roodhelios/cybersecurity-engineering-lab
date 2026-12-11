@@ -4,13 +4,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import stat
 import sys
-from contextlib import ExitStack
+import tempfile
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Sequence, TextIO
 
 from .attack import map_attack_candidates
 from .normalizer import NormalizationError, normalize_event
+
+MAX_LINE_CHARS = 1024 * 1024
 
 
 class JsonlInputError(ValueError):
@@ -27,7 +32,14 @@ def normalize_jsonl(
     """Normalize non-empty JSON Lines records and return the emitted count."""
 
     emitted = 0
-    for line_number, line in enumerate(source, start=1):
+    line_number = 0
+    while True:
+        line = source.readline(MAX_LINE_CHARS + 1)
+        if not line:
+            break
+        line_number += 1
+        if len(line) > MAX_LINE_CHARS:
+            raise JsonlInputError(f"{source_name}:{line_number}: line exceeds 1 Mi characters")
         if not line.strip():
             continue
 
@@ -37,10 +49,12 @@ def normalize_jsonl(
             raise JsonlInputError(
                 f"{source_name}:{line_number}: invalid JSON ({exc.msg})"
             ) from exc
+        except (ValueError, RecursionError) as exc:
+            raise JsonlInputError(f"{source_name}:{line_number}: invalid JSON") from exc
 
         try:
             event = normalize_event(raw_event)
-        except NormalizationError as exc:
+        except (NormalizationError, OverflowError, RecursionError) as exc:
             raise JsonlInputError(f"{source_name}:{line_number}: {exc}") from exc
 
         output = event.to_dict()
@@ -48,11 +62,34 @@ def normalize_jsonl(
             output["attack_mappings"] = [
                 candidate.to_dict() for candidate in map_attack_candidates(event)
             ]
-        destination.write(json.dumps(output, sort_keys=True, separators=(",", ":")))
+        try:
+            rendered = json.dumps(output, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        except (ValueError, RecursionError) as exc:
+            raise JsonlInputError(f"{source_name}:{line_number}: event is not finite JSON") from exc
+        destination.write(rendered)
         destination.write("\n")
         emitted += 1
 
     return emitted
+
+
+@contextmanager
+def _file_output(path: Path):
+    """Replace a regular output only after complete normalization and flush."""
+    if os.path.lexists(path) and not stat.S_ISREG(path.lstat().st_mode):
+        raise ValueError("output must be a regular file, not a symlink or special file")
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
+                prefix=".normalize-", dir=path.parent, delete=False) as target:
+            temporary = Path(target.name)
+            yield target
+            target.flush()
+            os.fsync(target.fileno())
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def _argument_parser() -> argparse.ArgumentParser:
@@ -75,7 +112,7 @@ def _argument_parser() -> argparse.ArgumentParser:
         "-o",
         "--output",
         default="-",
-        help="output JSONL path, or - for standard output (default: -)",
+        help="replace a file after complete validation, or - for streaming stdout (default: -)",
     )
     return parser
 
@@ -85,12 +122,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     args = _argument_parser().parse_args(argv)
 
-    if args.input != "-" and args.output != "-":
-        if Path(args.input).resolve() == Path(args.output).resolve():
-            print("error: input and output paths must be different", file=sys.stderr)
-            return 2
-
     try:
+        if args.input != "-" and args.output != "-":
+            source_path, output_path = Path(args.input), Path(args.output)
+            if (source_path.resolve() == output_path.resolve() or
+                    (output_path.exists() and source_path.samefile(output_path))):
+                raise ValueError("input and output paths must be different")
         with ExitStack() as stack:
             if args.input == "-":
                 source = sys.stdin
@@ -104,9 +141,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.output == "-":
                 destination = sys.stdout
             else:
-                destination = stack.enter_context(
-                    Path(args.output).open("w", encoding="utf-8", newline="\n")
-                )
+                destination = stack.enter_context(_file_output(Path(args.output)))
 
             normalize_jsonl(
                 source,
@@ -114,7 +149,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 source_name=source_name,
                 include_attack_mappings=args.attack_mappings,
             )
-    except (JsonlInputError, OSError) as exc:
+    except (ValueError, OSError, UnicodeError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

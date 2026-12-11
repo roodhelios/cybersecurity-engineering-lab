@@ -71,8 +71,43 @@ cat input.jsonl | PYTHONPATH=src python -m event_normalizer > normalized.jsonl
 ```
 
 Empty lines are ignored. Processing stops at the first malformed or unsupported
-record with a source name and line number on standard error. Because processing is
-streaming, records emitted before an error remain in the output.
+record with a source name and line number on standard error. Each physical line,
+including whitespace and its newline, is limited to 1 Mi characters. Nonfinite JSON
+values, excessive JSON nesting and invalid UTF-8 fail with exit 2.
+
+When using `--output PATH`, the command writes a mode-0600 temporary file beside
+the destination. Only a complete validated result replaces the destination with
+`os.replace`. A malformed tail, read error, flush error or failed replacement keeps
+the prior output intact and removes the attempt's temporary file. A new destination
+does not appear on those failures. An empty valid input publishes an empty file.
+Output leaf symlinks and special files reject; input/output aliases, including
+hardlinks, reject. Parent directories must already exist and be trusted. A successful
+replacement creates a new inode with private permissions rather than retaining the
+old file's mode, ownership metadata or hardlink identity.
+
+For example, after retaining a complete review, this supplied invalid fixture fails
+without replacing it:
+
+```bash
+PYTHONPATH=src python -m event_normalizer tests/fixtures/mixed_events.jsonl \
+  --output /private/normalized.jsonl
+PYTHONPATH=src python -m event_normalizer tests/fixtures/invalid_events.jsonl \
+  --output /private/normalized.jsonl
+```
+
+The second command exits 2 at line 2. The first command's complete bytes remain.
+Prepared with Codex assistance; regression tests also exercise native module entry,
+Unicode/size/nesting failures, hardlink and symlink rejection, simulated flush and
+rename failures, and interruption cleanup.
+
+Standard output and the `normalize_jsonl` stream API remain streaming: a late error
+leaves their successfully written prefix. Shell redirection is performed by the
+shell and does not acquire the file-publication guarantee. Use `--output` when a
+consumer must see only a complete result. Work is incremental with a per-line bound,
+not a total event count, disk quota, CPU deadline or high-volume performance claim.
+Publication assumes cooperative writers and trusted ancestors. File flushing and
+same-directory replacement do not promise power-loss durability, same-user isolation,
+concurrent-writer fencing or cleanup after uncatchable process termination.
 
 ## Add ATT&CK candidates
 
@@ -209,8 +244,8 @@ root, run `python -m lab run zeek-review`.
 - Correlation is an in-memory batch API and CLI. High-volume streaming is
   not implemented yet.
 - Only a small common field set is mapped; vendor-specific data remains in `raw`.
-- The normalization command processes one JSON value per line without a maximum
-  line size. Its fail-fast errors can leave an output file containing the successfully
-  processed prefix. The separate correlation command has batch and line limits and
-  does not emit a partial success report.
+- The normalization command bounds each line but has no total event/disk/time quota.
+  Stdout and the stream API can retain a successfully processed prefix on failure;
+  `--output` publishes only after complete validation. The separate correlation
+  command has batch and line limits and emits no partial success report.
 - No external systems are contacted.

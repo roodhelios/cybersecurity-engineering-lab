@@ -53,6 +53,11 @@ The [detailed workflow reference](docs/local-workflows.md) preserves the existin
 commands, expected results and retained-evidence links. Each project guide explains
 its input contract, tests and limits. Existing script/module commands still work.
 
+For saved Suricata/Zeek JSON Lines, the event normalizer's `--output` command now
+replaces a file only after the complete input succeeds. A malformed tail preserves
+the prior complete output. See the [file and streaming behavior](projects/detection-engineering/event-normalizer/README.md#normalize-json-lines)
+before using shell redirection, which can still retain a partial streaming prefix.
+
 ## Try another bundled exercise
 
 To check a saved consent-required host journal against independently selected state,
