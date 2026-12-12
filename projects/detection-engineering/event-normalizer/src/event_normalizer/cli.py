@@ -12,6 +12,7 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Sequence, TextIO
 
+from .jsonl_source import open_jsonl
 from .attack import map_attack_candidates
 from .normalizer import NormalizationError, normalize_event
 
@@ -101,7 +102,7 @@ def _argument_parser() -> argparse.ArgumentParser:
         "input",
         nargs="?",
         default="-",
-        help="input JSONL path, or - for standard input (default: -)",
+        help="plain/gzip JSONL path, or - for text standard input (default: -)",
     )
     parser.add_argument(
         "--attack-mappings",
@@ -134,7 +135,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 source_name = "<stdin>"
             else:
                 source = stack.enter_context(
-                    Path(args.input).open("r", encoding="utf-8")
+                    open_jsonl(args.input)
                 )
                 source_name = args.input
 

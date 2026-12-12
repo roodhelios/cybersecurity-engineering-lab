@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from .jsonl_source import open_jsonl
 from .cli import JsonlInputError
 from .correlation_cli import correlate_jsonl
 
@@ -44,7 +45,7 @@ def verify_report(source, report):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", type=Path, help="retained local JSONL events")
+    parser.add_argument("input", type=Path, help="retained plain/gzip JSONL events")
     parser.add_argument("report", type=Path, help="version 2 correlation JSON report")
     args = parser.parse_args(argv)
     try:
@@ -53,7 +54,7 @@ def main(argv=None):
         if len(raw) > MAX_REPORT_BYTES:
             raise ValueError("report exceeds 16 MiB")
         report = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
-        with args.input.open(encoding="utf-8") as source:
+        with open_jsonl(args.input) as source:
             result = verify_report(source, report)
     except (OSError, ValueError, UnicodeError, RecursionError, JsonlInputError):
         print("error: correlation report could not be reproduced from retained input", file=sys.stderr)

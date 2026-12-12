@@ -109,6 +109,49 @@ Publication assumes cooperative writers and trusted ancestors. File flushing and
 same-directory replacement do not promise power-loss durability, same-user isolation,
 concurrent-writer fencing or cleanup after uncatchable process termination.
 
+## Read saved gzip JSON Lines
+
+The normalization, correlation and correlation-reproduction file commands accept
+plain or gzip-compressed UTF-8 JSONL. They detect the gzip magic bytes on the same
+open file; the filename extension does not select the format. Text standard input
+and the Python stream APIs remain text-only. Output is uncompressed, and gzip
+support does not make a native Zeek tab-separated log into JSONL.
+
+From this project directory, use an existing owned, synthetic or authorized file:
+
+```bash
+PYTHONPATH=src python -m event_normalizer /private/events.jsonl.gz \
+  --attack-mappings --output /private/normalized.jsonl
+PYTHONPATH=src python -m event_normalizer.correlation_cli /private/events.jsonl.gz \
+  --include-evidence > /private/new-correlation.json
+PYTHONPATH=src python -m event_normalizer.evidence_verify /private/events.jsonl.gz \
+  /private/new-correlation.json
+```
+
+Use a trusted private parent and a new report name. Shell redirection can replace a
+file and is not the normalizer's `--output` publication guarantee. Correlation still
+validates the complete bounded batch before printing a report. From the repository
+root, `python -m lab run gzip-events` exercises all three commands with temporary
+synthetic input: four events, one candidate, four evidence references, three corrupt
+input rejections and the prior complete output preserved. Prepared with Codex assistance.
+
+Truncated streams, bad checksums and invalid compressed data return exit 2 without a
+traceback. A late gzip failure cannot publish a partial `--output` file. Streaming
+stdout can retain a prefix on failure, so its consumer must check the exit status.
+Malformed decompressed JSON, invalid UTF-8 and expanded overlong lines also reject.
+Concatenated gzip members form one decompressed stream with continuous line numbers.
+Selected decompressed lines retain the existing 1 Mi-character limit, and correlation
+retains its 10,000-event limit. Normalization still has no total expanded-byte, event,
+CPU or disk quota; do not use it as an untrusted compressed-input sandbox.
+
+Version-2 correlation references continue to cover canonical parsed events, with
+line numbers in the decompressed JSONL. Recompression with different headers can
+reproduce the same report. There is no compressed-byte pin or source-authentication
+claim. Use the separate [original Zeek text review](#review-an-original-text-log-in-one-workflow)
+when that text format and exact original-byte binding are required.
+The implementation follows Python's [gzip file and error contracts](https://docs.python.org/3/library/gzip.html),
+checked December 12, 2026. No external decompressor or new dependency is required.
+
 ## Add ATT&CK candidates
 
 Use `--attack-mappings` to add conservative MITRE ATT&CK candidates:

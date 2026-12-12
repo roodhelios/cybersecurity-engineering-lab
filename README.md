@@ -58,6 +58,20 @@ replaces a file only after the complete input succeeds. A malformed tail preserv
 the prior complete output. See the [file and streaming behavior](projects/detection-engineering/event-normalizer/README.md#normalize-json-lines)
 before using shell redirection, which can still retain a partial streaming prefix.
 
+## Review saved compressed security events
+
+Run `python -m lab run gzip-events` for a complete synthetic JSONL exercise with no
+package installation or service. It normalizes a gzip file, correlates four saved
+Zeek records into one candidate, and reproduces all four evidence references from
+the compressed original. A deliberately damaged checksum rejects in all three
+commands while preserving the previous normalized file.
+
+The [JSONL commands](projects/detection-engineering/event-normalizer/README.md#read-saved-gzip-json-lines)
+also accept your owned or authorized plain/gzip Suricata and Zeek JSONL files.
+Compression is detected from bytes. References name decompressed JSONL lines and
+canonical parsed-event digests, not compressed-byte identity or source authenticity.
+This does not run a sensor or establish malicious activity.
+
 ## Try another bundled exercise
 
 To check a saved consent-required host journal against independently selected state,
@@ -92,7 +106,7 @@ python -m lab run tcp-reset-quality
 python -m lab run tcp-reset-case
 ```
 
-The catalog contains 23 fixed exercises. The first eleven use only the standard
+The catalog contains 25 fixed exercises. The first twelve use only the standard
 library. `arp-compare` returns `arp_comparison_exercise_passed` and reproduces both
 saved synthetic input sets. `malware-notes` returns `report_type: behavior-note-coverage`
 with two claimed observations and one unlinked observation. It opens no sample.
