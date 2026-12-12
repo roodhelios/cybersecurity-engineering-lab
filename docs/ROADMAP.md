@@ -18,7 +18,10 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   Native gzip checks reject truncated/invalid streams and bad checksums. Complete
   normalization publication preserves prior output on failure; streaming stdout
   can retain a prefix. References remain decompressed-line/canonical-event claims,
-  not compressed-byte pins. Normalization has no total expansion/disk/CPU quota.
+  not compressed-byte pins. File commands now default to a 16 MiB total expanded-byte
+  budget, with an explicit selection up to 1 GiB. Exact limits still verify gzip
+  footers; all members and blank lines count. Text stdin/stream APIs keep their
+  existing incremental contracts. No output disk quota or CPU deadline is claimed.
 - [x] Map selected events to MITRE ATT&CK techniques without overstating confidence.
 - [x] Add correlation for repeated connection attempts in a bounded time window.
 - [x] Measure throughput and document the test environment.

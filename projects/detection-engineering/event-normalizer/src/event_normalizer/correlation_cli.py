@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import Sequence, TextIO
 
-from .jsonl_source import JsonlSourceError, open_jsonl
+from .jsonl_source import DEFAULT_INPUT_BYTES, JsonlSourceError, input_byte_limit, open_jsonl
 from .cli import JsonlInputError
 from .correlation import correlate_repeated_attempts
 from .normalizer import NormalizationError, normalize_event
@@ -68,12 +68,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("input", nargs="?", default="-", help="plain/gzip JSONL file, or - for text stdin")
     parser.add_argument("--include-evidence", action="store_true",
                         help="emit version 2 with source lines and canonical event digests")
+    parser.add_argument("--max-input-bytes", type=input_byte_limit, default=DEFAULT_INPUT_BYTES,
+        help="expanded file byte budget, 1 byte to 1 GiB (default: 16 MiB)")
     args = parser.parse_args(argv)
     try:
         if args.input == "-":
             result = correlate_jsonl(sys.stdin, include_evidence=args.include_evidence)
         else:
-            with open_jsonl(args.input) as source:
+            with open_jsonl(args.input, max_bytes=args.max_input_bytes) as source:
                 result = correlate_jsonl(source, source_name=args.input,
                                          include_evidence=args.include_evidence)
     except (JsonlInputError, JsonlSourceError, OSError, UnicodeError) as exc:

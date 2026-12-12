@@ -12,7 +12,7 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Sequence, TextIO
 
-from .jsonl_source import open_jsonl
+from .jsonl_source import DEFAULT_INPUT_BYTES, input_byte_limit, open_jsonl
 from .attack import map_attack_candidates
 from .normalizer import NormalizationError, normalize_event
 
@@ -115,6 +115,8 @@ def _argument_parser() -> argparse.ArgumentParser:
         default="-",
         help="replace a file after complete validation, or - for streaming stdout (default: -)",
     )
+    parser.add_argument("--max-input-bytes", type=input_byte_limit, default=DEFAULT_INPUT_BYTES,
+        help="expanded file byte budget, 1 byte to 1 GiB (default: 16 MiB); text stdin unchanged")
     return parser
 
 
@@ -135,7 +137,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 source_name = "<stdin>"
             else:
                 source = stack.enter_context(
-                    open_jsonl(args.input)
+                    open_jsonl(args.input, max_bytes=args.max_input_bytes)
                 )
                 source_name = args.input
 
