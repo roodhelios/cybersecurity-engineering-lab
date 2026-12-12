@@ -141,8 +141,25 @@ stdout can retain a prefix on failure, so its consumer must check the exit statu
 Malformed decompressed JSON, invalid UTF-8 and expanded overlong lines also reject.
 Concatenated gzip members form one decompressed stream with continuous line numbers.
 Selected decompressed lines retain the existing 1 Mi-character limit, and correlation
-retains its 10,000-event limit. Normalization still has no total expanded-byte, event,
-CPU or disk quota; do not use it as an untrusted compressed-input sandbox.
+retains its 10,000-event limit. All three file commands now also enforce a total
+expanded-input budget of 16 MiB by default, counting bytes before UTF-8 decoding
+and newline conversion. Plain input uses the same byte budget. All gzip members,
+blank lines and ignored records count toward it. The complete gzip footer is still
+checked when input exactly reaches the budget.
+
+For a reviewed larger file, pass `--max-input-bytes INTEGER` consistently to each
+command. The allowed range is 1 byte to 1 GiB; there is no unlimited-file mode.
+For example, `--max-input-bytes 33554432` selects 32 MiB. A file that previously
+exceeded 16 MiB now needs an explicit larger selection or smaller separately reviewed
+inputs. Budget rejection returns exit 2, preserves the prior normalized `--output`
+and emits no correlation/reproduction success document. Streaming stdout can retain
+a prefix. The limit is a resource selection, not a source-byte identity or policy pin.
+
+The file budget does not apply to text stdin or caller-supplied stream APIs; their
+existing incremental contracts remain. It is not an output disk quota, event cap for
+normalization, compressed-byte cap or CPU deadline. Empty gzip members/padding and
+parser costs still depend on the selected inputs/runtime. Do not treat this as a
+hostile-input sandbox. Prepared with Codex assistance.
 
 Version-2 correlation references continue to cover canonical parsed events, with
 line numbers in the decompressed JSONL. Recompression with different headers can

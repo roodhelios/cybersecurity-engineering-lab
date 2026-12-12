@@ -70,7 +70,10 @@ The [JSONL commands](projects/detection-engineering/event-normalizer/README.md#r
 also accept your owned or authorized plain/gzip Suricata and Zeek JSONL files.
 Compression is detected from bytes. References name decompressed JSONL lines and
 canonical parsed-event digests, not compressed-byte identity or source authenticity.
-This does not run a sensor or establish malicious activity.
+This does not run a sensor or establish malicious activity. File commands now
+limit total expanded input to 16 MiB by default; select a reviewed larger budget
+with `--max-input-bytes` (up to 1 GiB). Budget rejection preserves a prior normalized
+file. Text stdin and stream APIs keep their existing incremental contracts.
 
 ## Try another bundled exercise
 
