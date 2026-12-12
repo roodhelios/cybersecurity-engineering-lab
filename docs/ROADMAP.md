@@ -14,6 +14,11 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   prior output on malformed tails and ordinary I/O failures. Lines are bounded;
   stdout/API streaming remains incremental and can retain a prefix. No total disk
   quota, concurrent-writer fencing or power-loss durability claim is made.
+- [x] Accept saved plain/gzip JSONL in normalization, correlation and report replay.
+  Native gzip checks reject truncated/invalid streams and bad checksums. Complete
+  normalization publication preserves prior output on failure; streaming stdout
+  can retain a prefix. References remain decompressed-line/canonical-event claims,
+  not compressed-byte pins. Normalization has no total expansion/disk/CPU quota.
 - [x] Map selected events to MITRE ATT&CK techniques without overstating confidence.
 - [x] Add correlation for repeated connection attempts in a bounded time window.
 - [x] Measure throughput and document the test environment.

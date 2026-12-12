@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from typing import Sequence, TextIO
 
+from .jsonl_source import JsonlSourceError, open_jsonl
 from .cli import JsonlInputError
 from .correlation import correlate_repeated_attempts
 from .normalizer import NormalizationError, normalize_event
@@ -64,7 +65,7 @@ def correlate_jsonl(
 def main(argv: Sequence[str] | None = None) -> int:
     """Print one JSON report, or return 2 without a partial success report."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", nargs="?", default="-", help="JSONL file, or - for stdin")
+    parser.add_argument("input", nargs="?", default="-", help="plain/gzip JSONL file, or - for text stdin")
     parser.add_argument("--include-evidence", action="store_true",
                         help="emit version 2 with source lines and canonical event digests")
     args = parser.parse_args(argv)
@@ -72,10 +73,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.input == "-":
             result = correlate_jsonl(sys.stdin, include_evidence=args.include_evidence)
         else:
-            with Path(args.input).open(encoding="utf-8") as source:
+            with open_jsonl(args.input) as source:
                 result = correlate_jsonl(source, source_name=args.input,
                                          include_evidence=args.include_evidence)
-    except (JsonlInputError, OSError, UnicodeError) as exc:
+    except (JsonlInputError, JsonlSourceError, OSError, UnicodeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, sort_keys=True, indent=2))

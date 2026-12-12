@@ -20,9 +20,9 @@ class LabEntryPointTests(unittest.TestCase):
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(main(['list', '--format', 'json']), 0)
             rows = json.loads(output.getvalue())['exercises']
-            self.assertEqual(len(rows), 24)
-            self.assertEqual(len({row['name'] for row in rows}), 24)
-            self.assertEqual(sum(row['dependencies'] == 'standard-library' for row in rows), 11)
+            self.assertEqual(len(rows), 25)
+            self.assertEqual(len({row['name'] for row in rows}), 25)
+            self.assertEqual(sum(row['dependencies'] == 'standard-library' for row in rows), 12)
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(main(['list']), 0)
             self.assertIn('requirements-auth.txt', output.getvalue())
@@ -53,6 +53,7 @@ class LabEntryPointTests(unittest.TestCase):
                     'cloudtrail-archive': 'cloudtrail_archive_exercise_passed',
                     'arp-compare': 'arp_comparison_exercise_passed', 'malware-notes': None,
                     'zeek-review': 'zeek_review_exercise_passed',
+                    'gzip-events': 'gzip_jsonl_exercise_passed',
                     'dns-sources': 'dns_source_review_exercise_passed',
                     'asset-identity': 'mock_asset_identity_exercise_passed',
                     'osquery-hosts': 'osquery_host_review_exercise_passed'}

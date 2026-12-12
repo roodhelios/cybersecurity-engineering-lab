@@ -35,6 +35,8 @@ EXERCISES = (
      'standard-library', 'Group scoped mock host identifiers without hiding contradictory claims'),
     ('osquery-hosts', ('projects/asset-intelligence/asset-identity-review/demo_osquery_review.py',),
      'standard-library', 'Review a pinned saved osquery host export with explicit peer claims'),
+    ('gzip-events', ('projects/detection-engineering/event-normalizer/demo_gzip_jsonl.py',),
+     'standard-library', 'Normalize, correlate and reproduce saved gzip JSON Lines with failed-output preservation'),
     ('asset-source-auth', ('projects/asset-intelligence/asset-identity-review/source_auth.py', 'demo'),
      AUTH, 'Authenticate each expected source key and reproduce its received identity review'),
     ('host-responsibility', ('projects/asset-intelligence/asset-identity-review/demo_host_responsibility.py',),
