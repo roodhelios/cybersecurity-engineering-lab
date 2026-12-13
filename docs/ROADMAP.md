@@ -30,6 +30,10 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   stdout remains available. No concurrent-writer fencing or power-loss durability
   is established.
 - [x] Measure throughput and document the test environment.
+- [x] Measure complete plain/gzip normalization and publication in fresh child
+  processes using bounded synthetic fixtures. Retain every wall/CPU/peak-RSS sample
+  and verify full normalized-byte parity. Cache, process-lifetime memory and shared
+  reference limits remain explicit; no default budget or capacity claim changes.
 - [x] Retain and reproduce a complete review from one saved plain/gzip Zeek text
   connection log. The original byte digest and decompressed text-line references
   remain linked to unchanged normalization/correlation rules. This is a bounded

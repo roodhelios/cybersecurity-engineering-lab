@@ -266,6 +266,17 @@ The command emits machine-readable JSON with every timing sample and a descripti
 excluded work. See [the throughput notes](docs/THROUGHPUT.md) for the recorded local
 run and its limitations.
 
+To measure the complete plain/gzip file command instead, including JSON decoding,
+normalization and private output publication, run:
+
+```bash
+PYTHONPATH=src python -m event_normalizer.file_benchmark --events 50000 --rounds 3
+```
+
+The [file-cost guide](docs/FILE_COSTS.md) explains output parity, per-sample wall/CPU
+time, whole-process peak memory, retained reports and cache limits. Only synthetic
+owned fixtures are generated. This adds measurements, not new input-budget defaults.
+
 ## Example
 
 ```python
