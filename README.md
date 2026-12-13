@@ -83,6 +83,11 @@ exercise checks that corrupt input preserves both prior normalized and correlati
 files. Follow the [retained report example](projects/detection-engineering/event-normalizer/README.md#correlate-repeated-attempts)
 for private temporary paths and input/output alias limits.
 
+To measure the complete saved-file workflow on generated events, use the
+[plain/gzip cost benchmark](projects/detection-engineering/event-normalizer/docs/FILE_COSTS.md).
+It verifies complete output parity and separates command timings from whole-process
+peak memory. The measurements do not change file budgets or establish sensor capacity.
+
 ## Try another bundled exercise
 
 To check a saved consent-required host journal against independently selected state,
