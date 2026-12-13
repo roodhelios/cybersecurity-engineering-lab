@@ -123,17 +123,18 @@ From this project directory, use an existing owned, synthetic or authorized file
 PYTHONPATH=src python -m event_normalizer /private/events.jsonl.gz \
   --attack-mappings --output /private/normalized.jsonl
 PYTHONPATH=src python -m event_normalizer.correlation_cli /private/events.jsonl.gz \
-  --include-evidence > /private/new-correlation.json
+  --include-evidence --output /private/correlation.json
 PYTHONPATH=src python -m event_normalizer.evidence_verify /private/events.jsonl.gz \
-  /private/new-correlation.json
+  /private/correlation.json
 ```
 
-Use a trusted private parent and a new report name. Shell redirection can replace a
-file and is not the normalizer's `--output` publication guarantee. Correlation still
-validates the complete bounded batch before printing a report. From the repository
+Use a trusted private parent. Correlation's `--output` now publishes only after the
+complete bounded batch succeeds, preserving a prior report if validation or ordinary
+file publication fails. Shell redirection still truncates independently of validation.
+From the repository
 root, `python -m lab run gzip-events` exercises all three commands with temporary
 synthetic input: four events, one candidate, four evidence references, three corrupt
-input rejections and the prior complete output preserved. Prepared with Codex assistance.
+input rejections and both prior normalized/correlation files preserved. Prepared with Codex assistance.
 
 Truncated streams, bad checksums and invalid compressed data return exit 2 without a
 traceback. A late gzip failure cannot publish a partial `--output` file. Streaming
@@ -193,7 +194,30 @@ PYTHONPATH=src python -m event_normalizer.correlation_cli tests/fixtures/repeate
 The JSON report contains `events_read: 4`, `finding_count: 1`, and one medium-confidence
 T1046 candidate for source `192.0.2.10` with four attempts against four target pairs.
 It contains no raw records. No packets or network requests are sent. Standard input
-is supported when the path is omitted or `-`; redirect stdout to retain the report.
+is supported when the path is omitted or `-`. To retain the complete report directly:
+
+```bash
+review_dir=$(mktemp -d)
+PYTHONPATH=src python -m event_normalizer.correlation_cli tests/fixtures/repeated_attempts.jsonl \
+  --include-evidence --output "$review_dir/correlation.json"
+PYTHONPATH=src python -m event_normalizer.evidence_verify tests/fixtures/repeated_attempts.jsonl \
+  "$review_dir/correlation.json"
+```
+
+Expect `status: reproduced`, four events, one candidate and four evidence references.
+`--output` (or `-o`) writes no report to stdout. A new or replacement report is mode
+0600 on POSIX and appears through the same complete temporary-file publisher used by
+normalization. Malformed tails, invalid gzip checksums, expanded-budget rejection,
+flush failure or failed replacement preserve the prior report and clean the attempt's
+temporary file. Empty valid input produces a complete zero-finding report.
+
+Input/output aliases, hardlink aliases, output symlinks and special outputs reject.
+Publication replaces a regular output inode, including its prior metadata. Trusted
+ancestors, cooperative writers and enough private temp space remain required. There
+is no power-loss durability or concurrent-writer guarantee. Output `-` remains the
+default stdout behavior; shell redirection can still truncate an earlier report.
+Reports include network identifiers and need private handling outside Git. Remove
+the temporary directory after review. Prepared with Codex assistance.
 
 The command validates the whole batch before printing a report. Invalid input exits
 2 with a source name and line number, without a partial success report. Batches are
@@ -269,15 +293,15 @@ separate process using only Python's standard library:
 
 ```bash
 PYTHONPATH=src python -m event_normalizer.correlation_cli tests/fixtures/repeated_attempts.jsonl \
-  --include-evidence > /tmp/correlation-review.json
+  --include-evidence --output /private/correlation-review.json
 PYTHONPATH=src python -m event_normalizer.evidence_verify tests/fixtures/repeated_attempts.jsonl \
-  /tmp/correlation-review.json
+  /private/correlation-review.json
 ```
 
 Expect `status: reproduced`, `events_read: 4`, `finding_count: 1`, and
-`evidence_references: 4`. Keep authorized input and redirected reports private and
-outside Git. The shell redirection above can replace an existing file; choose a new
-path. Verification does not write either input. It requires the complete version 2
+`evidence_references: 4`. Use an existing trusted private parent. Keep authorized
+input and reports outside Git. `--output` replaces a report only after complete
+validation. Verification does not write either input. It requires the complete version 2
 report, including finding fields, counts, ordering, source lines, and event digests.
 JSON key order and whitespace inside a line may differ, but inserted blank lines
 change source references. Version 1, duplicate report fields, unknown or changed
