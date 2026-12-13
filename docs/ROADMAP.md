@@ -24,6 +24,11 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   existing incremental contracts. No output disk quota or CPU deadline is claimed.
 - [x] Map selected events to MITRE ATT&CK techniques without overstating confidence.
 - [x] Add correlation for repeated connection attempts in a bounded time window.
+- [x] Retain complete correlation reports through an explicit output path. The
+  existing atomic publisher preserves a prior report on malformed input, gzip or
+  budget rejection and ordinary publication failure. Input/output aliases reject;
+  stdout remains available. No concurrent-writer fencing or power-loss durability
+  is established.
 - [x] Measure throughput and document the test environment.
 - [x] Retain and reproduce a complete review from one saved plain/gzip Zeek text
   connection log. The original byte digest and decompressed text-line references

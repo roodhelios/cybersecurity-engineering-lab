@@ -31,20 +31,22 @@ def exercise():
         normalized, report = root/'normalized.jsonl', root/'correlation.json'
         with patch('socket.socket', side_effect=AssertionError('network forbidden')):
             capture(cli.main, [str(source), '--output', str(normalized)])
-            retained = capture(correlation_cli.main, [str(source), '--include-evidence'])
-            report.write_text(retained)
+            capture(correlation_cli.main, [str(source), '--include-evidence', '--output', str(report)])
             reproduced = json.loads(capture(evidence_verify.main, [str(source), str(report)]))
             before = normalized.read_bytes()
+            report_before = report.read_bytes()
             damaged = bytearray(data); damaged[-8] ^= 1; source.write_bytes(damaged)
             for command, args in ((cli.main, [str(source), '--output', str(normalized)]),
-                    (correlation_cli.main, [str(source)]),
+                    (correlation_cli.main, [str(source), '--include-evidence', '--output', str(report)]),
                     (evidence_verify.main, [str(source), str(report)])):
                 capture(command, args, expected=2)
             if normalized.read_bytes()!=before:
                 raise ValueError('damaged source replaced complete output')
+            if report.read_bytes()!=report_before:
+                raise ValueError('damaged source replaced complete correlation report')
     return dict(status='gzip_jsonl_exercise_passed', events_read=reproduced['events_read'],
         finding_count=reproduced['finding_count'], evidence_references=reproduced['evidence_references'],
-        corrupt_commands_rejected=3, prior_output_preserved=True,
+        corrupt_commands_rejected=3, prior_output_preserved=True, prior_correlation_preserved=True,
         interpretation='Synthetic saved records only. No sensor, packets or confirmed compromise.')
 
 

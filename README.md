@@ -75,6 +75,14 @@ limit total expanded input to 16 MiB by default; select a reviewed larger budget
 with `--max-input-bytes` (up to 1 GiB). Budget rejection preserves a prior normalized
 file. Text stdin and stream APIs keep their existing incremental contracts.
 
+To retain a complete correlation report without shell redirection, use
+`python -m event_normalizer.correlation_cli INPUT --include-evidence --output REPORT`
+from the event-normalizer project with `PYTHONPATH=src`. This replaces a regular
+report only after full input validation and successful publication. The gzip
+exercise checks that corrupt input preserves both prior normalized and correlation
+files. Follow the [retained report example](projects/detection-engineering/event-normalizer/README.md#correlate-repeated-attempts)
+for private temporary paths and input/output alias limits.
+
 ## Try another bundled exercise
 
 To check a saved consent-required host journal against independently selected state,
