@@ -13,6 +13,18 @@ this project directory:
 PYTHONPATH=src python -m event_normalizer.file_benchmark --events 50000 --rounds 3
 ```
 
+Zeek is the default. To exercise nested synthetic Suricata EVE alerts instead:
+
+```bash
+PYTHONPATH=src python -m event_normalizer.file_benchmark \
+  --workload suricata --events 25000 --rounds 3
+```
+
+Only these two fixed names are accepted. Suricata fixtures vary UTC timestamps,
+documentation addresses/ports, flow IDs, severity and nested alert metadata. They
+are not real rule hits or malicious-traffic captures. The same byte guard, child,
+publication and parity checks apply. No ATT&CK mapping or default budget changes.
+
 For a private retained JSON report:
 
 ```bash
@@ -34,7 +46,7 @@ is the equivalent entry point. The module command above needs no installation.
 
 ## What runs
 
-The parent streams deterministic Zeek connection fixtures into one private plain
+The parent streams deterministic selected fixtures into one private plain
 file and one gzip file containing identical expanded bytes. Addresses come from
 documentation ranges. Gzip uses an empty filename, fixed timestamp and level 6.
 The shared normalizer produces an expected complete output digest during fixture
@@ -98,6 +110,14 @@ The retained Linux run used CPython 3.12.16 and zlib 1.3.2. Expanded input was
 
 The JSON contains unrounded samples. These observations do not establish a stable
 format performance difference or constant-memory behavior for other inputs.
+
+The [Suricata report from the same date](../benchmarks/2026-12-13-suricata-file-normalization.json)
+retains six measured samples of 25,000 nested EVE alerts. Input was 9,573,369 expanded
+bytes and 439,799 gzip bytes. Plain median wall time was 1.449 seconds, gzip 1.640
+seconds; maximum whole-process peak was 14.75 MiB. All complete output bytes matched
+the shared reference. It used CPython 3.12.16, Linux x86_64 and zlib 1.3.2.
+The run started after tests completed. The two retained reports have different event
+counts and structures and do not establish a relative parser speed or capacity.
 
 Run the project regression suite:
 
