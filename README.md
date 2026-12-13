@@ -87,6 +87,8 @@ To measure the complete saved-file workflow on generated events, use the
 [plain/gzip cost benchmark](projects/detection-engineering/event-normalizer/docs/FILE_COSTS.md).
 It verifies complete output parity and separates command timings from whole-process
 peak memory. The measurements do not change file budgets or establish sensor capacity.
+The same workflow supports fixed Zeek and nested Suricata EVE fixtures; input sizes
+and workload identity remain explicit rather than treating all events as equal cost.
 
 ## Try another bundled exercise
 

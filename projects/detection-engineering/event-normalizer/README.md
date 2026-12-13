@@ -277,6 +277,10 @@ The [file-cost guide](docs/FILE_COSTS.md) explains output parity, per-sample wal
 time, whole-process peak memory, retained reports and cache limits. Only synthetic
 owned fixtures are generated. This adds measurements, not new input-budget defaults.
 
+The same command accepts `--workload suricata --events 25000` for nested synthetic
+EVE alerts. Zeek remains the default. Workload identity and byte sizes are retained
+in every report; compare each report's scope before interpreting its rates.
+
 ## Example
 
 ```python

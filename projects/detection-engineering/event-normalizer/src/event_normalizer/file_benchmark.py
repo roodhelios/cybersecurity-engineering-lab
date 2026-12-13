@@ -1,6 +1,7 @@
 """Compare complete plain/gzip normalization of generated local security events."""
 
 import argparse
+from datetime import datetime, timedelta, timezone
 import gzip
 import hashlib
 import json
@@ -24,6 +25,28 @@ MAX_ROUNDS = 10
 MAX_BYTES = 64 * 1024 * 1024
 
 
+def synthetic_suricata_event(index):
+    """Build an inert nested EVE alert with documentation addresses."""
+    if type(index) is not int or not 0 <= index < MAX_EVENTS:
+        raise ValueError('bounded non-negative fixture index required')
+    timestamp = datetime(2026,9,15,tzinfo=timezone.utc) + timedelta(milliseconds=index)
+    return dict(timestamp=timestamp.isoformat().replace('+00:00','Z'), event_type='alert',
+        flow_id=index+1, src_ip=f'192.0.2.{index%250+1}', src_port=49152+index%16000,
+        dest_ip=f'198.51.100.{index%250+1}', dest_port=(22,53,80,443)[index%4], proto='TCP',
+        alert=dict(action='allowed', signature_id=1000000+index%4, rev=1,
+            signature='Synthetic measurement fixture', category='Synthetic local traffic',
+            severity=1+index%3, metadata=dict(tags=['synthetic','measurement-only'])))
+
+
+WORKLOADS = {'zeek': synthetic_zeek_event, 'suricata': synthetic_suricata_event}
+
+
+def _workload(value):
+    if type(value) is not str or value not in WORKLOADS:
+        raise ValueError('select a fixed zeek or suricata workload')
+    return WORKLOADS[value]
+
+
 def _digest(path):
     digest = hashlib.sha256()
     with path.open('rb') as stream:
@@ -32,14 +55,15 @@ def _digest(path):
     return digest.hexdigest()
 
 
-def _fixtures(directory, events, byte_limit):
+def _fixtures(directory, events, byte_limit, workload='zeek'):
+    generate = _workload(workload)
     plain = directory/'events.jsonl'; compressed = directory/'events.gz'
     expected = hashlib.sha256(); expanded = output_bytes = 0
     with plain.open('xb') as source, compressed.open('xb') as packed:
         os.fchmod(source.fileno(), 0o600); os.fchmod(packed.fileno(), 0o600)
         with gzip.GzipFile(filename='', fileobj=packed, mode='wb', mtime=0, compresslevel=6) as zipped:
             for index in range(events):
-                event = synthetic_zeek_event(index)
+                event = generate(index)
                 line = (json.dumps(event, sort_keys=True, separators=(',', ':'), allow_nan=False)+'\n').encode()
                 expanded += len(line)
                 if expanded > byte_limit:
@@ -83,16 +107,17 @@ def _sample(source, output, events, byte_limit, expected):
     return result
 
 
-def benchmark_files(*, events=50_000, rounds=3, max_input_bytes=DEFAULT_INPUT_BYTES):
+def benchmark_files(*, events=50_000, rounds=3, max_input_bytes=DEFAULT_INPUT_BYTES, workload='zeek'):
     _validate_size(events, 'events', MAX_EVENTS)
     _validate_size(rounds, 'rounds', MAX_ROUNDS)
     _validate_size(max_input_bytes, 'max_input_bytes', MAX_BYTES)
+    _workload(workload)
     if os.name != 'posix' or sys.platform not in ('linux','darwin'):
         raise ValueError('file benchmark requires Linux or macOS process peak accounting')
     samples = []
     with tempfile.TemporaryDirectory(prefix='security-file-benchmark-') as temporary:
         directory = Path(temporary)
-        fixture = _fixtures(directory, events, max_input_bytes)
+        fixture = _fixtures(directory, events, max_input_bytes, workload)
         for round_index in range(rounds):
             order = ('plain','gzip') if round_index % 2 == 0 else ('gzip','plain')
             for encoding in order:
@@ -106,7 +131,7 @@ def benchmark_files(*, events=50_000, rounds=3, max_input_bytes=DEFAULT_INPUT_BY
             median_wall_seconds=statistics.median(x['wall_seconds'] for x in selected),
             median_events_per_second=statistics.median(events/x['wall_seconds'] for x in selected),
             maximum_process_peak_rss_bytes=max(x['peak_rss_bytes'] for x in selected))
-    return dict(schema_version=1, workload='synthetic_zeek_complete_file_normalization',
+    return dict(schema_version=1, workload=f'synthetic_{workload}_complete_file_normalization',
         events_per_sample=events, rounds_per_encoding=rounds, selected_max_input_bytes=max_input_bytes,
         expanded_input_bytes=fixture['expanded_bytes'], gzip_input_bytes=fixture['gzip_bytes'],
         expanded_input_sha256=fixture['source_sha256'], gzip_input_sha256=fixture['gzip_sha256'],
@@ -129,13 +154,15 @@ def benchmark_files(*, events=50_000, rounds=3, max_input_bytes=DEFAULT_INPUT_BY
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument('--workload', choices=tuple(WORKLOADS), default='zeek')
     parser.add_argument('--events', type=int, default=50_000)
     parser.add_argument('--rounds', type=int, default=3)
     parser.add_argument('--max-input-bytes', type=int, default=DEFAULT_INPUT_BYTES)
     parser.add_argument('--output','-o', default='-')
     args = parser.parse_args(argv)
     try:
-        result = benchmark_files(events=args.events, rounds=args.rounds, max_input_bytes=args.max_input_bytes)
+        result = benchmark_files(events=args.events, rounds=args.rounds, max_input_bytes=args.max_input_bytes,
+                                 workload=args.workload)
         rendered = json.dumps(result, sort_keys=True, indent=2, allow_nan=False)+'\n'
         if args.output == '-':
             sys.stdout.write(rendered)
