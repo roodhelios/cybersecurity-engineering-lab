@@ -90,6 +90,12 @@ peak memory. The measurements do not change file budgets or establish sensor cap
 The same workflow supports fixed Zeek and nested Suricata EVE fixtures; input sizes
 and workload identity remain explicit rather than treating all events as equal cost.
 
+To read inert malware-analysis claims beside their pinned original text lines, run
+`python -m projects.malware_analysis.note_review_page demo`. The
+[private note-page guide](projects/malware_analysis/NOTE_REVIEW_PAGE.md) shows complete
+creation and recipient reproduction. Missing references remain explicit; no sample
+is opened and a selected text quote does not prove behavior or semantic support.
+
 ## Try another bundled exercise
 
 To check a saved consent-required host journal against independently selected state,
