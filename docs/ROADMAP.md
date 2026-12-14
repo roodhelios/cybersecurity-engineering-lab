@@ -282,6 +282,10 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   A recipient can reproduce the complete retained review from the independently
   selected original report, notes and reference manifest. Byte agreement does not
   establish semantic support, source truth or sample behavior.
+  A private static page now reproduces that complete review before showing each
+  supplied claim beside its selected original text lines. Missing references and
+  unknown version-1 mapping coverage remain explicit; escaped text and bounded
+  exclusive publication do not authenticate authorship or prove behavior.
 
 ## Definition of done for every pull request
 
