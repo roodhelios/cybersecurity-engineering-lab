@@ -286,6 +286,10 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   supplied claim beside its selected original text lines. Missing references and
   unknown version-1 mapping coverage remain explicit; escaped text and bounded
   exclusive publication do not authenticate authorship or prove behavior.
+  A separate supplied-response workflow now binds each explanation to exact claim
+  and reference digests after complete source-review replay. Omitted claims await
+  response and missing references remain gaps. Reviewer enrollment, semantic support
+  and behavior remain unverified; no original report or mapping is changed.
 
 ## Definition of done for every pull request
 

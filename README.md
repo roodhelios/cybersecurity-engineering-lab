@@ -93,8 +93,11 @@ and workload identity remain explicit rather than treating all events as equal c
 To read inert malware-analysis claims beside their pinned original text lines, run
 `python -m projects.malware_analysis.note_review_page demo`. The
 [private note-page guide](projects/malware_analysis/NOTE_REVIEW_PAGE.md) shows complete
-creation and recipient reproduction. Missing references remain explicit; no sample
-is opened and a selected text quote does not prove behavior or semantic support.
+creation and recipient reproduction. To retain a supplied explanation for an exact
+claim/reference revision, try `python -m projects.malware_analysis.note_responses demo`
+and follow the [response workflow](projects/malware_analysis/NOTE_RESPONSES.md).
+Missing references and unreviewed claims remain visible. No sample is opened, and a
+selected quote or reviewer disposition does not prove behavior or semantic support.
 
 ## Try another bundled exercise
 
