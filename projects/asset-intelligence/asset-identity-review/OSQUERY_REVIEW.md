@@ -89,8 +89,10 @@ POSIX no-follow, nonblocking regular reads and exclusive publication reuse the h
 tool boundary. Trusted ancestors and cooperative inputs remain necessary. There is
 no source locking, same-user isolation or power-loss guarantee. Retain originals,
 peer order, context pin and trusted source revision to rerun under current code.
-No signed report, existing-report verifier, historical dispatch, live collector,
-source enrollment or accepted ownership is added.
+For an existing received report, use the separate [recipient verifier](OSQUERY_RECIPIENT.md).
+It reproduces every field from independent original/context/report/ordered-peer
+pins without changing this creation contract. No signed report, historical dispatch,
+live collector, source enrollment or accepted ownership is added.
 
 ```bash
 python -S -m unittest discover -s projects/asset-intelligence/asset-identity-review/tests -v

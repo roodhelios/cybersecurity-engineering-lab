@@ -99,6 +99,12 @@ and follow the [response workflow](projects/malware_analysis/NOTE_RESPONSES.md).
 Missing references and unreviewed claims remain visible. No sample is opened, and a
 selected quote or reviewer disposition does not prove behavior or semantic support.
 
+For a received saved-osquery host review, use the [recipient replay command](projects/asset-intelligence/asset-identity-review/OSQUERY_RECIPIENT.md).
+It checks the independent report, context, raw export and ordered peer pins, then
+reproduces every field and original-row reference. `python -S -m lab run osquery-hosts`
+now exercises both legacy creation and recipient replay, including rejection of a
+repinned lineage edit. Source authentication and physical identity remain unverified.
+
 ## Try another bundled exercise
 
 To check a saved consent-required host journal against independently selected state,
