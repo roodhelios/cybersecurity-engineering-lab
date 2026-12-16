@@ -111,6 +111,10 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   claims into this review. It preserves raw/derived digest and row lineage, rejects
   ambiguous UUID rows and keeps unselected columns out of output. This is not a
   live collector, source enrollment, authenticated capture time or coverage proof.
+  A recipient can now reproduce the complete saved-osquery review and native row
+  lineage from independently selected report/context/raw-export/ordered-peer pins
+  and namespace/scope. Changed or omitted fields reject even with a recomputed
+  report digest. This does not authenticate collection or change identity grouping.
   A separate source-constrained host review now requires pinned ordered originals,
   permitted identifier kinds, observation windows and cross-source capture skew
   before grouping. This enforces reviewed supplied claims, not authenticated source
