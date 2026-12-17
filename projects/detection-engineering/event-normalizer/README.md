@@ -325,6 +325,41 @@ document. Existing correlation batch limits still apply. Empty batches can repro
 with zero findings. Reproduction establishes consistency with this implementation,
 not independent detection accuracy, authentic source data, or proof of compromise.
 
+## Hand off an exact saved JSON Lines file
+
+The original JSONL review records the SHA-256 of the actual plain or gzip
+file as well as the complete version 2 correlation report. A gzip file
+repacked with different header bytes can produce the same findings, but
+cannot reproduce a review for the earlier file. Keep both pins independently.
+
+From this project directory:
+
+```sh
+input=tests/fixtures/repeated_attempts.jsonl
+input_pin=$(python -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$input")
+PYTHONPATH=src python -m event_normalizer.jsonl_review create "$input" \
+  --scope synthetic --expected-input-sha256 "$input_pin" --output review.json
+```
+
+The result prints `status: created`, `events_read: 4`,
+`finding_count: 1` and the new `report_sha256`. Retain that digest separately.
+Assign the retained report digest to `REPORT_PIN`. Replay returns `status: reproduced`:
+
+```sh
+PYTHONPATH=src python -m event_normalizer.jsonl_review verify "$input" review.json \
+  --scope synthetic --expected-input-sha256 "$input_pin" \
+  --expected-report-sha256 "$REPORT_PIN"
+```
+
+The command requires the exact contents of both files to match their selected
+pins, then checks every field of the newly generated report. One-based evidence
+references still identify decompressed text lines, including blank-line
+positions. This workflow caps stored and expanded input and report separately
+at 16 MiB. It retains the existing event and line bounds. The output is private
+and cannot overwrite an existing path. Use regular files in trusted directories.
+Keep originals and reports outside Git. A matching digest checks byte identity,
+not sensor authenticity or detection accuracy. Prepared with Codex assistance.
+
 ## Review an original text log in one workflow
 
 Use the [original-log review guide](docs/ORIGINAL_ZEEK_REVIEW.md) to create and
