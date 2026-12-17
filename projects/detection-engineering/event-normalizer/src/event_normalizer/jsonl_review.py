@@ -1,0 +1,95 @@
+"""Create and replay a correlation review bound to one exact saved JSONL file."""
+
+import argparse
+import gzip
+import hashlib
+from io import BytesIO, StringIO
+import json
+from pathlib import Path
+import re
+import sys
+import zlib
+
+from .correlation_cli import correlate_jsonl
+from .evidence_verify import MAX_REPORT_BYTES, _canonical, _unique
+from .jsonl_source import DEFAULT_INPUT_BYTES
+from .zeek_review import _publish, _read
+
+SCOPES = ('synthetic', 'owned', 'authorized')
+
+
+def _sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def _pin(data, expected, limit):
+    if (type(data) is not bytes or len(data) > limit or type(expected) is not str or
+            re.fullmatch('[0-9a-f]{64}', expected) is None or _sha(data) != expected):
+        raise ValueError('bounded bytes must match independent SHA-256')
+
+
+def build_review(data, *, expected_input_sha256, scope):
+    _pin(data, expected_input_sha256, DEFAULT_INPUT_BYTES)
+    if scope not in SCOPES:
+        raise ValueError('explicit input scope required')
+    compressed = data.startswith(b'\x1f\x8b')
+    expanded = data
+    if compressed:
+        with gzip.GzipFile(fileobj=BytesIO(data)) as stream:
+            expanded = stream.read(DEFAULT_INPUT_BYTES + 1)
+        if len(expanded) > DEFAULT_INPUT_BYTES:
+            raise ValueError('expanded input exceeds 16 MiB')
+    with StringIO(expanded.decode('utf-8'), newline=None) as source:
+        report = correlate_jsonl(source, include_evidence=True)
+    return dict(schema_version=1, report_type='original-jsonl-correlation-review', scope=scope,
+        input_sha256=expected_input_sha256, input_bytes=len(data), expanded_bytes=len(expanded),
+        compression='gzip' if compressed else 'none', correlation=report)
+
+
+def verify_review(data, report_data, *, expected_input_sha256, expected_report_sha256, scope):
+    _pin(report_data, expected_report_sha256, MAX_REPORT_BYTES)
+    expected = build_review(data, expected_input_sha256=expected_input_sha256, scope=scope)
+    retained = json.loads(report_data.decode('utf-8'), object_pairs_hook=_unique)
+    if _canonical(retained) != _canonical(expected):
+        raise ValueError('complete report does not reproduce')
+    return expected
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    commands = parser.add_subparsers(dest='command', required=True)
+    create = commands.add_parser('create', allow_abbrev=False)
+    verify = commands.add_parser('verify', allow_abbrev=False)
+    for command in (create, verify):
+        command.add_argument('input', type=Path)
+        command.add_argument('--expected-input-sha256', required=True)
+        command.add_argument('--scope', choices=SCOPES, required=True)
+    create.add_argument('--output', type=Path, required=True)
+    verify.add_argument('report', type=Path)
+    verify.add_argument('--expected-report-sha256', required=True)
+    args = parser.parse_args(argv)
+    try:
+        data = _read(args.input, DEFAULT_INPUT_BYTES)
+        settings = dict(expected_input_sha256=args.expected_input_sha256, scope=args.scope)
+        if args.command == 'create':
+            report = build_review(data, **settings)
+            rendered = (_canonical(report) + '\n').encode('utf-8')
+            if len(rendered) > MAX_REPORT_BYTES:
+                raise ValueError('report exceeds 16 MiB')
+            _publish(args.output, rendered)
+            report_pin = _sha(rendered)
+        else:
+            report_pin = args.expected_report_sha256
+            report = verify_review(data, _read(args.report, MAX_REPORT_BYTES),
+                expected_report_sha256=report_pin, **settings)
+        print(json.dumps(dict(status='created' if args.command == 'create' else 'reproduced',
+            report_sha256=report_pin, events_read=report['correlation']['events_read'],
+            finding_count=report['correlation']['finding_count']), sort_keys=True))
+        return 0
+    except (ValueError, OSError, EOFError, zlib.error, RecursionError, OverflowError):
+        print('error: original JSONL review failed; check bounds, pins, scope and paths', file=sys.stderr)
+        return 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

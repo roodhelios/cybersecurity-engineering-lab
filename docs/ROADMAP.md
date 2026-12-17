@@ -39,6 +39,10 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   remain linked to unchanged normalization/correlation rules. This is a bounded
   offline handoff, not a Zeek deployment, source authentication or detection-accuracy result.
 
+- [x] Bind one original plain/gzip JSONL file to a complete correlation review.
+  Replay independently checks the input and report byte pins and reproduces every
+  finding. Event equality still does not imply original-file identity.
+
 ## Milestone 2: Aegis authorization core
 
 - [x] Write a scoped threat model for tool-using AI agents.
