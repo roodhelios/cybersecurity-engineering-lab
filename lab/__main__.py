@@ -29,6 +29,8 @@ EXERCISES = (
      'standard-library', 'Summarize inert analysis notes without opening a sample'),
     ('zeek-review', ('projects/detection-engineering/event-normalizer/demo_zeek_review.py',),
      'standard-library', 'Reproduce original gzip Zeek text findings and source-line references'),
+    ('mixed-jsonl-review', ('projects/detection-engineering/event-normalizer/demo_mixed_jsonl_review.py',),
+     'standard-library', 'Replay a pinned mixed gzip input and trace Zeek findings to original lines'),
     ('dns-sources', (DNS+'demo_dns_sources.py',), 'standard-library',
      'Group aligned saved DNS address claims while retaining conflicts and missing observations'),
     ('asset-identity', ('projects/asset-intelligence/asset-identity-review/asset_review.py', 'demo'),

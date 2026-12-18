@@ -20,9 +20,9 @@ class LabEntryPointTests(unittest.TestCase):
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(main(['list', '--format', 'json']), 0)
             rows = json.loads(output.getvalue())['exercises']
-            self.assertEqual(len(rows), 25)
-            self.assertEqual(len({row['name'] for row in rows}), 25)
-            self.assertEqual(sum(row['dependencies'] == 'standard-library' for row in rows), 12)
+            self.assertEqual(len(rows), 26)
+            self.assertEqual(len({row['name'] for row in rows}), 26)
+            self.assertEqual(sum(row['dependencies'] == 'standard-library' for row in rows), 13)
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(main(['list']), 0)
             self.assertIn('requirements-auth.txt', output.getvalue())
@@ -53,6 +53,7 @@ class LabEntryPointTests(unittest.TestCase):
                     'cloudtrail-archive': 'cloudtrail_archive_exercise_passed',
                     'arp-compare': 'arp_comparison_exercise_passed', 'malware-notes': None,
                     'zeek-review': 'zeek_review_exercise_passed',
+                    'mixed-jsonl-review': 'mixed_jsonl_review_exercise_passed',
                     'gzip-events': 'gzip_jsonl_exercise_passed',
                     'dns-sources': 'dns_source_review_exercise_passed',
                     'asset-identity': 'mock_asset_identity_exercise_passed',
@@ -66,6 +67,13 @@ class LabEntryPointTests(unittest.TestCase):
                     payload = json.loads(result.stdout)
                     if status: self.assertEqual(payload['status'], status)
                     else: self.assertEqual(payload['report_type'], 'behavior-note-coverage')
+                    if name == 'mixed-jsonl-review':
+                        self.assertEqual(payload['events_read'], 5)
+                        self.assertEqual(payload['finding_count'], 1)
+                        self.assertEqual(payload['zeek_evidence_lines'], [1, 4, 5, 6])
+                        self.assertNotIn(payload['suricata_alert_line'], payload['zeek_evidence_lines'])
+                        self.assertEqual(payload['recipient_status'], 'reproduced')
+                        self.assertEqual(payload['repacked_gzip'], 'rejected')
             self.assertEqual(list(Path(directory).iterdir()), [])
 
     @unittest.skipUnless(importlib.util.find_spec('nacl'), 'optional native signing dependency unavailable')

@@ -135,6 +135,7 @@ python -m lab list --format json
 python -m lab run arp-compare
 python -m lab run malware-notes
 python -m lab run zeek-review
+python -m lab run mixed-jsonl-review
 python -m lab run dns-sources
 python -m lab run asset-identity
 python -m lab run osquery-hosts
@@ -143,7 +144,7 @@ python -m lab run tcp-reset-quality
 python -m lab run tcp-reset-case
 ```
 
-The catalog contains 25 fixed exercises. The first twelve use only the standard
+The catalog contains 26 fixed exercises. The first thirteen use only the standard
 library. `arp-compare` returns `arp_comparison_exercise_passed` and reproduces both
 saved synthetic input sets. `malware-notes` returns `report_type: behavior-note-coverage`
 with two claimed observations and one unlinked observation. It opens no sample.
@@ -235,6 +236,11 @@ text lines 8 to 11 from a synthetic gzip connection log. It reproduces the compl
 review against the exact original bytes without retaining an intermediate JSONL
 file. See the [original-log review guide](projects/detection-engineering/event-normalizer/README.md#review-an-original-text-log-in-one-workflow)
 for private retained commands and evidence limits.
+
+`mixed-jsonl-review` creates and replays a private review over one original gzip
+file. It reads five events and traces one Zeek finding to lines 1, 4, 5 and 6.
+The Suricata alert at line 2 is read but does not contribute to the Zeek rule.
+An equivalent gzip repack is rejected. See [exact JSONL replay](projects/detection-engineering/event-normalizer/README.md#hand-off-an-exact-saved-json-lines-file).
 
 `dns-sources` groups aligned saved DNS address claims, preserves conflicting sets
 and missing observations, and flags byte-identical inputs. It does not count copies
