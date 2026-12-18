@@ -28,7 +28,7 @@ def _pin(data, expected, limit):
         raise ValueError('bounded bytes must match independent SHA-256')
 
 
-def build_review(data, *, expected_input_sha256, scope):
+def _build_review(data, *, expected_input_sha256, scope, include_source_counts=False):
     _pin(data, expected_input_sha256, DEFAULT_INPUT_BYTES)
     if scope not in SCOPES:
         raise ValueError('explicit input scope required')
@@ -40,19 +40,31 @@ def build_review(data, *, expected_input_sha256, scope):
         if len(expanded) > DEFAULT_INPUT_BYTES:
             raise ValueError('expanded input exceeds 16 MiB')
     with StringIO(expanded.decode('utf-8'), newline=None) as source:
-        report = correlate_jsonl(source, include_evidence=True)
+        report = correlate_jsonl(source, include_evidence=True, include_source_counts=include_source_counts)
+    counts = report.pop('events_by_source', {})
     return dict(schema_version=1, report_type='original-jsonl-correlation-review', scope=scope,
         input_sha256=expected_input_sha256, input_bytes=len(data), expanded_bytes=len(expanded),
-        compression='gzip' if compressed else 'none', correlation=report)
+        compression='gzip' if compressed else 'none', correlation=report), counts
 
 
-def verify_review(data, report_data, *, expected_input_sha256, expected_report_sha256, scope):
+def build_review(data, *, expected_input_sha256, scope):
+    return _build_review(data, expected_input_sha256=expected_input_sha256, scope=scope)[0]
+
+
+def _verify_review(data, report_data, *, expected_input_sha256, expected_report_sha256, scope,
+                   include_source_counts=False):
     _pin(report_data, expected_report_sha256, MAX_REPORT_BYTES)
-    expected = build_review(data, expected_input_sha256=expected_input_sha256, scope=scope)
+    expected, counts = _build_review(data, expected_input_sha256=expected_input_sha256, scope=scope,
+                                     include_source_counts=include_source_counts)
     retained = json.loads(report_data.decode('utf-8'), object_pairs_hook=_unique)
     if _canonical(retained) != _canonical(expected):
         raise ValueError('complete report does not reproduce')
-    return expected
+    return expected, counts
+
+
+def verify_review(data, report_data, *, expected_input_sha256, expected_report_sha256, scope):
+    return _verify_review(data, report_data, expected_input_sha256=expected_input_sha256,
+                          expected_report_sha256=expected_report_sha256, scope=scope)[0]
 
 
 def main(argv=None):
@@ -64,15 +76,18 @@ def main(argv=None):
         command.add_argument('input', type=Path)
         command.add_argument('--expected-input-sha256', required=True)
         command.add_argument('--scope', choices=SCOPES, required=True)
+        command.add_argument('--source-counts', action='store_true',
+                             help='include parsed sensor counts in stdout, outside the saved report')
     create.add_argument('--output', type=Path, required=True)
     verify.add_argument('report', type=Path)
     verify.add_argument('--expected-report-sha256', required=True)
     args = parser.parse_args(argv)
     try:
         data = _read(args.input, DEFAULT_INPUT_BYTES)
-        settings = dict(expected_input_sha256=args.expected_input_sha256, scope=args.scope)
+        settings = dict(expected_input_sha256=args.expected_input_sha256, scope=args.scope,
+                        include_source_counts=args.source_counts)
         if args.command == 'create':
-            report = build_review(data, **settings)
+            report, counts = _build_review(data, **settings)
             rendered = (_canonical(report) + '\n').encode('utf-8')
             if len(rendered) > MAX_REPORT_BYTES:
                 raise ValueError('report exceeds 16 MiB')
@@ -80,11 +95,14 @@ def main(argv=None):
             report_pin = _sha(rendered)
         else:
             report_pin = args.expected_report_sha256
-            report = verify_review(data, _read(args.report, MAX_REPORT_BYTES),
+            report, counts = _verify_review(data, _read(args.report, MAX_REPORT_BYTES),
                 expected_report_sha256=report_pin, **settings)
-        print(json.dumps(dict(status='created' if args.command == 'create' else 'reproduced',
+        summary = dict(status='created' if args.command == 'create' else 'reproduced',
             report_sha256=report_pin, events_read=report['correlation']['events_read'],
-            finding_count=report['correlation']['finding_count']), sort_keys=True))
+            finding_count=report['correlation']['finding_count'])
+        if args.source_counts:
+            summary['events_by_source'] = counts
+        print(json.dumps(summary, sort_keys=True))
         return 0
     except (ValueError, OSError, EOFError, zlib.error, RecursionError, OverflowError):
         print('error: original JSONL review failed; check bounds, pins, scope and paths', file=sys.stderr)

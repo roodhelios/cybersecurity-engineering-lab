@@ -240,6 +240,7 @@ for private retained commands and evidence limits.
 `mixed-jsonl-review` creates and replays a private review over one original gzip
 file. It reads five events and traces one Zeek finding to lines 1, 4, 5 and 6.
 The Suricata alert at line 2 is read but does not contribute to the Zeek rule.
+The recipient summary reports four parsed Zeek events and one Suricata event.
 An equivalent gzip repack is rejected. See [exact JSONL replay](projects/detection-engineering/event-normalizer/README.md#hand-off-an-exact-saved-json-lines-file).
 
 `dns-sources` groups aligned saved DNS address claims, preserves conflicting sets

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import hashlib
 import json
 import sys
@@ -20,7 +21,8 @@ MAX_EVENTS = 10000
 
 
 def correlate_jsonl(
-    source: TextIO, *, source_name: str = "<stdin>", include_evidence: bool = False
+    source: TextIO, *, source_name: str = "<stdin>", include_evidence: bool = False,
+    include_source_counts: bool = False,
 ) -> dict:
     """Validate the complete batch before producing any findings."""
     events = []
@@ -54,12 +56,15 @@ def correlate_jsonl(
         if include_evidence:
             value["evidence"] = [references[index] for index in finding.event_indices]
         rendered.append(value)
-    return {
+    result = {
         "schema_version": 2 if include_evidence else 1,
         "events_read": len(events),
         "finding_count": len(findings),
         "findings": rendered,
     }
+    if include_source_counts:
+        result["events_by_source"] = dict(Counter(event.source for event in events))
+    return result
 
 
 def main(argv: Sequence[str] | None = None) -> int:
