@@ -78,3 +78,33 @@ class JsonlReviewTests(unittest.TestCase):
                 self.assertEqual(review.main(['verify', *settings, str(output),
                     '--expected-report-sha256', review._sha(saved)]), 0)
             self.assertEqual(output.read_bytes(), saved)
+
+    def test_source_counts_replay_mixed_input_without_changing_saved_report(self):
+        alert = (FIXTURE.parent / 'mixed_events.jsonl').read_bytes().splitlines()[0]
+        mixed = gzip.compress(alert + b'\n\n' + FIXTURE.read_bytes(), mtime=0)
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, default, counted = (root / name for name in ('mixed.gz', 'default.json', 'counted.json'))
+            source.write_bytes(mixed)
+            settings = [str(source), '--scope', 'synthetic', '--expected-input-sha256', review._sha(mixed)]
+            for output, extra in ((default, []), (counted, ['--source-counts'])):
+                with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()):
+                    self.assertEqual(review.main(['create', *settings, *extra, '--output', str(output)]), 0)
+                summary = json.loads(out.getvalue())
+                if extra:
+                    self.assertEqual(summary['events_by_source'], {'suricata': 1, 'zeek': 4})
+                    self.assertEqual((summary['events_read'], summary['finding_count']), (5, 1))
+                    self.assertNotIn(str(root), out.getvalue())
+                else:
+                    self.assertNotIn('events_by_source', summary)
+            saved = default.read_bytes()
+            self.assertEqual(counted.read_bytes(), saved)
+            verify = ['verify', *settings, str(counted), '--expected-report-sha256', review._sha(saved),
+                      '--source-counts']
+            with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()):
+                self.assertEqual(review.main(verify), 0)
+            self.assertEqual(json.loads(out.getvalue())['events_by_source'], {'suricata': 1, 'zeek': 4})
+            source.write_bytes(gzip.compress(alert + b'\n\n' + FIXTURE.read_bytes(), mtime=1))
+            with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()):
+                self.assertEqual(review.main(verify), 2)
+            self.assertEqual(out.getvalue(), '')

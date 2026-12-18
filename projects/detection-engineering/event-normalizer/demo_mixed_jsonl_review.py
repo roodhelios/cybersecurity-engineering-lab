@@ -40,10 +40,13 @@ def exercise():
         lines = [row['line_number'] for finding in retained['findings'] for row in finding['evidence']]
         if (retained['events_read'], retained['finding_count'], lines) != (5, 1, [1, 4, 5, 6]):
             raise ValueError('mixed input did not reproduce the expected Zeek lineage')
-        verify = [str(report), *settings, '--expected-report-sha256', report_pin]
+        verify = [str(report), *settings, '--expected-report-sha256', report_pin, '--source-counts']
         with redirect_stdout(StringIO()) as reproduced, redirect_stderr(StringIO()):
             if review_main(['verify', str(original), *verify]) != 0:
                 raise ValueError('original handoff did not reproduce')
+        recipient = json.loads(reproduced.getvalue())
+        if recipient['events_by_source'] != {'suricata': 1, 'zeek': 4}:
+            raise ValueError('mixed input did not reproduce the expected sensor counts')
         with redirect_stdout(StringIO()) as rejected, redirect_stderr(StringIO()):
             if review_main(['verify', str(repacked), *verify]) != 2 or rejected.getvalue():
                 raise ValueError('repacked gzip was not rejected cleanly')
@@ -52,7 +55,7 @@ def exercise():
         return {'status': 'mixed_jsonl_review_exercise_passed',
                 'events_read': retained['events_read'], 'finding_count': retained['finding_count'],
                 'zeek_evidence_lines': lines, 'suricata_alert_line': 2,
-                'recipient_status': json.loads(reproduced.getvalue())['status'],
+                'recipient_status': recipient['status'], 'events_by_source': recipient['events_by_source'],
                 'repacked_gzip': 'rejected'}
 
 

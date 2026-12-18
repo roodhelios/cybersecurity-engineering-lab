@@ -366,6 +366,12 @@ from one gzip file, replays the published report, and rejects a gzip repack of
 the same expanded text. Expect `events_read: 5`, `finding_count: 1`, and
 `zeek_evidence_lines: [1, 4, 5, 6]`. Line 2 is the alert and line 3 is blank.
 The count includes the alert, but this rule uses only incomplete Zeek connections.
+The recipient summary includes `events_by_source: {"suricata": 1, "zeek": 4}`.
+Add `--source-counts` to either `create` or `verify` above to get that extra
+stdout field. It counts successfully normalized records by sensor family; blank
+lines and absent families are omitted. Saved report bytes and finding evidence
+are unchanged. The count says what the file contained, not which sensors were
+deployed or how many events they might have missed.
 No sensors run. The exercise removes its temporary files.
 
 ## Review an original text log in one workflow
