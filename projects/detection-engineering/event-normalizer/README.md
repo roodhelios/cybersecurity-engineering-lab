@@ -360,6 +360,14 @@ and cannot overwrite an existing path. Use regular files in trusted directories.
 Keep originals and reports outside Git. A matching digest checks byte identity,
 not sensor authenticity or detection accuracy. Prepared with Codex assistance.
 
+From the repository root, run `python -m lab run mixed-jsonl-review` for the
+complete synthetic handoff. It reads four Zeek observations and a Suricata alert
+from one gzip file, replays the published report, and rejects a gzip repack of
+the same expanded text. Expect `events_read: 5`, `finding_count: 1`, and
+`zeek_evidence_lines: [1, 4, 5, 6]`. Line 2 is the alert and line 3 is blank.
+The count includes the alert, but this rule uses only incomplete Zeek connections.
+No sensors run. The exercise removes its temporary files.
+
 ## Review an original text log in one workflow
 
 Use the [original-log review guide](docs/ORIGINAL_ZEEK_REVIEW.md) to create and
