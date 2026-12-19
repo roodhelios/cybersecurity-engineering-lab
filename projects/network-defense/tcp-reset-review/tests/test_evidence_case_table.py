@@ -2,6 +2,7 @@
 
 from contextlib import redirect_stdout,redirect_stderr
 import csv
+import gzip
 import io
 import json
 from pathlib import Path
@@ -54,6 +55,38 @@ class CaseTableTests(unittest.TestCase):
         data,checked=table.render_table(*self.f.inputs,raw,
             expected_report_sha256=table.case.quality._digest(raw),**settings)
         self.assertEqual(data.decode(),','.join(table.FIELDS)+'\n');self.assertEqual(checked['finding_count'],0)
+
+    def test_text_table_replays_pinned_gzip_and_keeps_original_line_references(self):
+        source=gzip.compress((ROOT/'examples/connections.log').read_bytes(),mtime=0)
+        inputs=(source,*self.f.inputs[1:])
+        digest=table.case.quality._digest
+        settings=dict(self.f.settings,expected_source_sha256=digest(source))
+        report=table.case.quality._canonical(table.text_case.review_text_case(*inputs,**settings))
+        settings.update(expected_report_sha256=digest(report),source_format='zeek-text')
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary); paths=[]
+            for i,raw in enumerate((*inputs,report)):
+                path=root/str(i);path.write_bytes(raw);paths.append(str(path))
+            common=[flag for k,v in settings.items() for flag in ('--'+k.replace('_','-'),str(v))]
+            output=root/'table.csv'
+            with redirect_stdout(io.StringIO()),redirect_stderr(io.StringIO()):
+                self.assertEqual(table.main(['create',*paths,*common,'--output',str(output)]),0)
+            original=output.read_bytes()
+            rows=list(csv.DictReader(io.StringIO(original.decode())))
+            self.assertEqual([(r['connection_line'],r['original_zeek_line']) for r in rows],
+                [('1','9'),('3','11'),('5','13')])
+            self.assertEqual([r['application_state'] for r in rows],['supplied','supplied','missing'])
+            verify=['verify',*paths,*common,'--table',str(output),'--expected-table-sha256',digest(original)]
+            with redirect_stdout(io.StringIO()),redirect_stderr(io.StringIO()):
+                self.assertEqual(table.main(verify),0)
+                output.write_bytes(original.replace(b',13\n',b',14\n'))
+                self.assertEqual(table.main([*verify[:-1],digest(output.read_bytes())]),2)
+                output.write_bytes(original)
+                truncated=source[:-1]
+                Path(paths[0]).write_bytes(truncated)
+                verify[verify.index('--expected-source-sha256')+1]=digest(truncated)
+                self.assertEqual(table.main(verify),2)
+            self.assertEqual(output.read_bytes(),original)
 
     def test_table_replay_rejects_repinned_edits_and_preserves_collision(self):
         with tempfile.TemporaryDirectory() as temporary:

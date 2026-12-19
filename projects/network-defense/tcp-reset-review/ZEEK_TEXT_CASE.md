@@ -42,6 +42,21 @@ Use `verify` with the same three originals, independent settings, and positional
 and compared; re-pinning edited references cannot make them reproduce. Errors
 return 2 without echoing private input, report content or filenames.
 
+## Keep original text references in the private table
+
+```bash
+python -S projects/network-defense/tcp-reset-review/evidence_case_table.py demo --source-format zeek-text
+```
+
+Expect `tcp_reset_case_table_exercise_passed` and `original_zeek_lines: [9, 11, 13]`.
+For a retained case, follow the [table create and verify commands](EVIDENCE_CASE.md#review-finding-connections-in-a-private-table)
+with `--source-format zeek-text`, the original text or gzip file in place of
+the JSONL input, and the original-text case report above. Keep the same reviewed
+pins and settings. The table adds `original_zeek_line`; `connection_line` still
+identifies the derived JSONL row. A compressed source's original line numbers
+refer to decompressed text, including headers. The table adds no raw addresses,
+connection IDs or payloads, and replay rejects edited line references.
+
 The [text-import guide](ZEEK_TEXT.md) defines the accepted Zeek header/type subset,
 fixed-point timestamp precision and bounded plain/gzip handling. The
 [application](APPLICATION_CONTEXT.md) and [capture-quality](CAPTURE_QUALITY.md)
