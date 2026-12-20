@@ -49,6 +49,10 @@ shows retained-file commands, publication bounds and trust requirements.
 | TCP reset triage | Group saved Zeek reset-state claims with original-line references | [TCP reset review](projects/network-defense/tcp-reset-review/README.md) |
 | Safe malware analysis | Validate inert behavior notes and reproduce pinned source-line references; optionally run a YARA text-fixture exercise | [Analysis exercises](projects/malware_analysis/README.md) |
 
+To move a saved Zeek case between reviewers, try `python -S -m lab run tcp-reset-text-handoff`.
+The [handoff guide](projects/network-defense/tcp-reset-review/ZEEK_CASE_HANDOFF.md)
+shows how one pinned file carries the exact originals and reproduces the case.
+
 The [detailed workflow reference](docs/local-workflows.md) preserves the existing
 commands, expected results and retained-evidence links. Each project guide explains
 its input contract, tests and limits. Existing script/module commands still work.
