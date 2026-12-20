@@ -2,6 +2,7 @@
 
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
+import csv
 import gzip
 import json
 from pathlib import Path
@@ -64,6 +65,9 @@ class CaseHandoffTests(unittest.TestCase):
         envelope = b"".join((handoff.MAGIC, handoff.LENGTHS.pack(*map(len, replacements)), *replacements))
         with self.assertRaises(ValueError):
             self.verify(envelope)
+        with self.assertRaises(ValueError):
+            handoff.render_handoff_table(envelope, expected_handoff_sha256=case.quality._digest(envelope),
+                                         **SETTINGS)
 
     def test_rejects_length_mismatch_missing_header_and_pin_before_replay(self):
         members, pins = self.fixture()
@@ -106,3 +110,39 @@ class CaseHandoffTests(unittest.TestCase):
             self.assertEqual(json.loads(stdout.getvalue())["status"], "zeek_case_handoff_reproduced")
             for private in (str(root), SETTINGS["peer"]):
                 self.assertNotIn(private, stdout.getvalue())
+
+    def test_table_cli_matches_native_csv_after_separate_originals_are_gone(self):
+        members, pins = self.fixture(compressed=True)
+        data, created = handoff.build_handoff(*members, **pins, **SETTINGS)
+        expected, _ = handoff.case_table.render_table(*members, source_format="zeek-text", **pins, **SETTINGS)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            received = root / "received.tcp-case"
+            output = root / "private.csv"
+            received.write_bytes(data)
+            options = [word for key, value in SETTINGS.items()
+                       for word in ("--" + key.replace("_", "-"), str(value))]
+            command = ["table", str(received), *options, "--output", str(output),
+                       "--expected-handoff-sha256", created["handoff_sha256"]]
+            with redirect_stdout(StringIO()) as out:
+                self.assertEqual(handoff.main(command), 0)
+            summary = json.loads(out.getvalue())
+            self.assertEqual(summary["status"], "zeek_case_handoff_table_created")
+            self.assertEqual(summary["row_count"], 3)
+            self.assertEqual(summary["table_sha256"], case.quality._digest(expected))
+            self.assertEqual(output.read_bytes(), expected)
+            self.assertEqual(output.stat().st_mode & 0o777, 0o600)
+            rows = list(csv.DictReader(StringIO(expected.decode())))
+            self.assertEqual([row["original_zeek_line"] for row in rows], ["9", "11", "13"])
+            self.assertEqual([row["application_state"] for row in rows], ["supplied", "supplied", "missing"])
+            with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                self.assertEqual(handoff.main(command), 2)
+            self.assertEqual(output.read_bytes(), expected)
+            output.unlink()
+            command[-1] = "0" * 64
+            with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as errors:
+                self.assertEqual(handoff.main(command), 2)
+            self.assertFalse(output.exists())
+            self.assertEqual(out.getvalue(), "")
+            self.assertNotIn(directory, errors.getvalue())
+            self.assertEqual(received.read_bytes(), data)
