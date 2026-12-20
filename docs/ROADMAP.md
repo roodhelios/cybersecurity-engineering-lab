@@ -254,6 +254,9 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   A separate private CSV now reproduces that complete case before exporting one
   minimized row per finding connection. Original line/record references and missing
   context/measurement states remain visible; addresses and UIDs are omitted.
+  A private original-text handoff now carries the exact three inputs and case
+  report as one pinned file. Recipient replay uses independent settings and the
+  current model without extracting files or claiming source authenticity.
 - [x] Add a defensive signal and expected evidence for the first exercise. Findings
   link the prior and current observation lines and explicitly avoid claiming spoofing.
   Optional DHCP-aware reconciliation distinguishes an expected reassignment from an

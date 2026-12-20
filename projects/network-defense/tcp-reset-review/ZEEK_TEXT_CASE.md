@@ -42,6 +42,9 @@ Use `verify` with the same three originals, independent settings, and positional
 and compared; re-pinning edited references cannot make them reproduce. Errors
 return 2 without echoing private input, report content or filenames.
 
+For a single-file transfer with a recipient replay command, use the
+[private case handoff](ZEEK_CASE_HANDOFF.md).
+
 ## Keep original text references in the private table
 
 ```bash
