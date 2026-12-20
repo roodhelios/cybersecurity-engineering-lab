@@ -13,7 +13,7 @@ python -S -m lab run tcp-reset-text-handoff
 ```
 
 The exercise creates a private handoff, removes the four temporary inputs, then
-replays from the handoff. Selected output:
+replays and exports the minimized table from the handoff. Selected output:
 
 ```json
 {
@@ -22,6 +22,7 @@ replays from the handoff. Selected output:
   "member_count": 4,
   "finding_count": 1,
   "original_evidence_references": 3,
+  "row_count": 3,
   "missing_application_connections": 1,
   "separate_inputs_removed": true
 }
@@ -65,3 +66,24 @@ so keep it outside Git and transfer it only through an approved private channel.
 Do not use a digest derived from the received file as independent evidence. A match
 shows consistency with the selected handoff and current model; it does not establish
 sensor identity, collection completeness or reset cause. No network traffic is sent.
+
+## Export the minimized CSV directly
+
+Recipients can create a sortable table from the exact same handoff and settings.
+The command reproduces the full case before publishing any output; it does not
+extract separate input files.
+
+```bash
+python projects/network-defense/tcp-reset-review/zeek_case_handoff.py table \
+  /private/review.tcp-case --expected-handoff-sha256 "$HANDOFF_SHA256" \
+  --scope authorized --peer reviewed-worker --min-resets 3 --window-seconds 60 \
+  --context-skew-seconds 2 --output /private/review.csv
+```
+
+Expect `zeek_case_handoff_table_created`, a row count and the CSV digest. The
+existing table format keeps the original Zeek line, derived connection line,
+application reference and measurement reference. A missing context remains
+an explicit state. Addresses and connection IDs are omitted. The mode 0600
+destination must be new, and the handoff remains unchanged. A mismatched pin
+or non-reproducible case produces no CSV. The table is still private evidence;
+keep it outside Git.
