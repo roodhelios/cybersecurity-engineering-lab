@@ -146,3 +146,42 @@ class CaseHandoffTests(unittest.TestCase):
             self.assertEqual(out.getvalue(), "")
             self.assertNotIn(directory, errors.getvalue())
             self.assertEqual(received.read_bytes(), data)
+
+    def test_trace_returns_exact_finding_record_from_gzip_and_rejects_other_lines(self):
+        members, pins = self.fixture(compressed=True)
+        data, receipt = handoff.build_handoff(*members, **pins, **SETTINGS)
+        options = dict(expected_handoff_sha256=receipt["handoff_sha256"], **SETTINGS)
+        raw, summary = handoff.trace_handoff_line(data, original_line=11, **options)
+        self.assertEqual(raw, gzip.decompress(members[0]).split(b"\n")[10].removesuffix(b"\r"))
+        self.assertEqual(case.quality._digest(raw), summary["original_line_sha256"])
+        for missing in (0, True, 10, 1000):
+            with self.subTest(missing=missing), self.assertRaises(ValueError):
+                handoff.trace_handoff_line(data, original_line=missing, **options)
+
+    def test_trace_cli_publishes_only_one_private_line_and_preserves_existing_files(self):
+        members, pins = self.fixture(compressed=False)
+        data, receipt = handoff.build_handoff(*members, **pins, **SETTINGS)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path, output = root / "saved.tcp-case", root / "line.tsv"
+            path.write_bytes(data)
+            options = [word for key, value in SETTINGS.items()
+                       for word in ("--" + key.replace("_", "-"), str(value))]
+            common = ["trace", str(path), *options, "--expected-handoff-sha256", receipt["handoff_sha256"],
+                      "--output", str(output), "--original-line"]
+            with redirect_stdout(StringIO()) as stdout, redirect_stderr(StringIO()) as err:
+                self.assertEqual(handoff.main([*common, "10"]), 2)
+            self.assertFalse(output.exists())
+            self.assertEqual(stdout.getvalue(), "")
+            self.assertNotIn(directory, err.getvalue())
+            with redirect_stdout(StringIO()) as stdout:
+                self.assertEqual(handoff.main([*common, "11"]), 0)
+            raw = output.read_bytes()
+            self.assertEqual(raw, members[0].split(b"\n")[10].removesuffix(b"\r"))
+            self.assertEqual(output.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(json.loads(stdout.getvalue())["original_line_sha256"], case.quality._digest(raw))
+            self.assertNotIn(raw.decode(), stdout.getvalue())
+            with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                self.assertEqual(handoff.main([*common, "11"]), 2)
+            self.assertEqual(output.read_bytes(), raw)
+            self.assertEqual(path.read_bytes(), data)

@@ -23,6 +23,7 @@ replays and exports the minimized table from the handoff. Selected output:
   "finding_count": 1,
   "original_evidence_references": 3,
   "row_count": 3,
+  "traced_original_zeek_line": 11,
   "missing_application_connections": 1,
   "separate_inputs_removed": true
 }
@@ -87,3 +88,27 @@ an explicit state. Addresses and connection IDs are omitted. The mode 0600
 destination must be new, and the handoff remains unchanged. A mismatched pin
 or non-reproducible case produces no CSV. The table is still private evidence;
 keep it outside Git.
+
+## Trace one table row to its original data
+
+Use the value in the exported CSV's `original_zeek_line` column, not the
+spreadsheet row number or the derived connection number:
+
+```bash
+python projects/network-defense/tcp-reset-review/zeek_case_handoff.py trace \
+  /private/review.tcp-case --expected-handoff-sha256 "$HANDOFF_SHA256" \
+  --scope authorized --peer reviewed-worker --min-resets 3 --window-seconds 60 \
+  --context-skew-seconds 2 --original-line 11 --output /private/selected-line.tsv
+```
+
+The command reproduces the complete case under the selected settings, checks
+that the line belongs to a reproduced finding, and verifies the extracted
+row digest. It writes only that row, with no CR/LF terminator, to a new mode
+0600 file. It does not extract the other members. Line numbering includes
+headers and uses expanded text for gzip. The bundled demo traces line 11.
+A line that is not part of a reproduced finding produces no file.
+
+Stdout returns `zeek_case_handoff_line_traced`, the line number and digests,
+without printing the TSV. The row can contain identifiers and addresses;
+treat it as private evidence and keep it out of Git. This matches exact
+saved bytes and current analysis, without authenticating a sensor.
