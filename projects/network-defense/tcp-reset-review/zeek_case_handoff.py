@@ -3,6 +3,8 @@
 import argparse
 import csv
 import gzip
+from io import BytesIO
+from itertools import islice
 import json
 import os
 from pathlib import Path
@@ -85,6 +87,31 @@ def render_handoff_table(data, *, expected_handoff_sha256, **settings):
                        row_count=checked["original_evidence_references"])
 
 
+def trace_handoff_line(data, *, expected_handoff_sha256, original_line, **settings):
+    """Return one selected finding row without restoring the original log."""
+    if type(original_line) is not int or original_line < 1:
+        raise ValueError("a positive original Zeek line number is required")
+    members, pins = _pinned_members(data, expected_handoff_sha256)
+    checked = case.verify_text_case(*members, **pins, **settings)
+    rows = json.loads(members[3])["original_finding_connections"]
+    digests = {row["original_line_sha256"] for row in rows if row["original_line"] == original_line}
+    if len(digests) != 1:
+        raise ValueError("line is not identified by the reproduced findings")
+    data_source = members[0]
+    if checked["compression"] == "gzip":
+        with gzip.GzipFile(fileobj=BytesIO(data_source)) as source:
+            data_source = source.read(reset.MAX_BYTES + 1)
+    if len(data_source) > reset.MAX_BYTES:
+        raise ValueError("expanded source exceeds bound")
+    raw = next(islice(BytesIO(data_source), original_line - 1, original_line))
+    raw = raw.removesuffix(b"\n").removesuffix(b"\r")
+    digest, = digests
+    quality._pin(raw, digest, reset.MAX_LINE_BYTES)
+    return raw, dict(status="zeek_case_handoff_line_traced", original_zeek_line=original_line,
+                     original_line_sha256=digest, handoff_sha256=expected_handoff_sha256,
+                     source_authenticity_verified=False, reset_cause_verified=False)
+
+
 def _publish(path, data):
     temporary = None
     try:
@@ -129,19 +156,25 @@ def exercise():
         _publish(table_path, table)
         with table_path.open(encoding="utf-8", newline="") as handle:
             rows = list(csv.DictReader(handle))
+        raw, traced = trace_handoff_line(quality._read(handoff, MAX_BYTES),
+            expected_handoff_sha256=created["handoff_sha256"], original_line=11, **settings)
+        selected = folder / "selected-line.tsv"
+        _publish(selected, raw)
+        if quality._digest(selected.read_bytes()) != traced["original_line_sha256"]:
+            raise ValueError("traced line did not reproduce")
         if [row["original_zeek_line"] for row in rows] != ["9", "11", "13"]:
             raise ValueError("handoff table did not preserve the original lines")
     if (checked["finding_count"], checked["original_evidence_references"],
             checked["missing_application_connections"], checked["compression"]) != (1, 3, 1, "gzip"):
         raise ValueError("handoff exercise did not reproduce expected findings")
-    return dict(checked, status="zeek_case_handoff_exercise_passed", separate_inputs_removed=True)
+    return dict(checked, status="zeek_case_handoff_exercise_passed", separate_inputs_removed=True, traced_original_zeek_line=11)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("demo", allow_abbrev=False)
-    for command in ("create", "verify", "table"):
+    for command in ("create", "verify", "table", "trace"):
         selected = commands.add_parser(command, allow_abbrev=False)
         selected.add_argument("--scope", choices=("synthetic", "owned", "authorized"), required=True)
         selected.add_argument("--peer", required=True)
@@ -155,8 +188,10 @@ def main(argv=None):
         else:
             selected.add_argument("handoff", type=Path)
             selected.add_argument("--expected-handoff-sha256", required=True)
-            if command == "table":
+            if command in ("table", "trace"):
                 selected.add_argument("--output", type=Path, required=True)
+            if command == "trace":
+                selected.add_argument("--original-line", type=int, required=True)
     args = vars(parser.parse_args(argv))
     command = args.pop("command")
     try:
@@ -169,10 +204,11 @@ def main(argv=None):
             _publish(output, raw)
         else:
             data = quality._read(args.pop("handoff"), MAX_BYTES)
-            if command == "table":
+            if command in ("table", "trace"):
                 destination = args.pop("output")
-                table, result = render_handoff_table(data, **args)
-                _publish(destination, table)
+                render = render_handoff_table if command == "table" else trace_handoff_line
+                output, result = render(data, **args)
+                _publish(destination, output)
             else:
                 result = verify_handoff(data, **args)
     except (OSError, EOFError, ValueError, TypeError, KeyError, UnicodeError, RecursionError,

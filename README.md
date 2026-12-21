@@ -52,7 +52,8 @@ shows retained-file commands, publication bounds and trust requirements.
 To move a saved Zeek case between reviewers, try `python -S -m lab run tcp-reset-text-handoff`.
 The [handoff guide](projects/network-defense/tcp-reset-review/ZEEK_CASE_HANDOFF.md)
 shows how one pinned file carries the exact originals, reproduces the case and
-exports the minimized review table without unpacking those originals.
+exports the minimized review table without unpacking those originals. It also
+shows how to trace one finding to its exact saved row.
 
 The [detailed workflow reference](docs/local-workflows.md) preserves the existing
 commands, expected results and retained-evidence links. Each project guide explains
