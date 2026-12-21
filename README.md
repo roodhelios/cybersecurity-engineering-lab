@@ -63,6 +63,9 @@ For a byte-bound handoff of a saved Suricata or Zeek JSONL file, use the
 [original JSONL review](projects/detection-engineering/event-normalizer/README.md#hand-off-an-exact-saved-json-lines-file).
 It checks the exact input and report digests and replays all findings.
 
+The same review can [trace one exact finding record](projects/detection-engineering/event-normalizer/README.md#trace-one-reproduced-finding-line)
+without copying unrelated records from a mixed capture.
+
 For saved Suricata/Zeek JSON Lines, the event normalizer's `--output` command now
 replaces a file only after the complete input succeeds. A malformed tail preserves
 the prior complete output. See the [file and streaming behavior](projects/detection-engineering/event-normalizer/README.md#normalize-json-lines)

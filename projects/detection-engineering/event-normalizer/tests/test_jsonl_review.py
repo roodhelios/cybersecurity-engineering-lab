@@ -108,3 +108,46 @@ class JsonlReviewTests(unittest.TestCase):
             with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()):
                 self.assertEqual(review.main(verify), 2)
             self.assertEqual(out.getvalue(), '')
+
+    def test_trace_mixed_gzip_keeps_exact_crlf_and_only_replayed_finding_lines(self):
+        alert = (FIXTURE.parent / 'mixed_events.jsonl').read_bytes().splitlines()[0]
+        rows = FIXTURE.read_bytes().splitlines()
+        mixed = b'\r\n'.join([alert, b'', *rows]) + b'\r\n'
+        data = gzip.compress(mixed, mtime=0)
+        report = self.build(data)
+        raw = (review._canonical(report) + '\n').encode()
+        pins = dict(expected_input_sha256=review._sha(data), expected_report_sha256=review._sha(raw),
+                    scope='synthetic')
+        line, summary = review.trace_review_line(data, raw, original_line=4, **pins)
+        self.assertEqual(line, rows[1] + b'\r\n')
+        self.assertEqual(summary['line_sha256'], review._sha(line))
+        for invalid in (0, 1, 2):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                review.trace_review_line(data, raw, original_line=invalid, **pins)
+        report['correlation']['findings'][0]['evidence'][0]['line_number'] = 1
+        edited = review._canonical(report).encode()
+        with self.assertRaisesRegex(ValueError, 'does not reproduce'):
+            review.trace_review_line(data, edited, original_line=1,
+                                     **(pins | {'expected_report_sha256': review._sha(edited)}))
+
+    def test_trace_cli_private_file_with_redacted_stdout_and_no_overwrite(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            report, output = root/'review.json', root/'line.jsonl'
+            original = FIXTURE.read_bytes()
+            raw = review._canonical(self.build(original)).encode()
+            report.write_bytes(raw)
+            args = ['trace', str(FIXTURE), str(report), '--line', '1', '--output', str(output),
+                    '--scope', 'synthetic', '--expected-input-sha256', review._sha(original),
+                    '--expected-report-sha256', review._sha(raw)]
+            with redirect_stdout(StringIO()) as out:
+                self.assertEqual(review.main(args), 0)
+            line = output.read_bytes()
+            self.assertEqual(line, original.splitlines(keepends=True)[0])
+            self.assertEqual(json.loads(out.getvalue())['line_sha256'], review._sha(line))
+            self.assertNotIn(line.decode().strip(), out.getvalue())
+            self.assertNotIn(directory, out.getvalue())
+            self.assertEqual(output.stat().st_mode & 0o777, 0o600)
+            with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                self.assertEqual(review.main(args), 2)
+            self.assertEqual(output.read_bytes(), line)

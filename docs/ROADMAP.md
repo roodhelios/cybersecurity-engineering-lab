@@ -41,7 +41,9 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
 
 - [x] Bind one original plain/gzip JSONL file to a complete correlation review.
   Replay independently checks the input and report byte pins and reproduces every
-  finding. Event equality still does not imply original-file identity.
+  finding. A recipient can now trace a finding line to its exact original
+  UTF-8 bytes without exporting unrelated records. Event equality still does
+  not imply original-file identity.
 
 ## Milestone 2: Aegis authorization core
 
