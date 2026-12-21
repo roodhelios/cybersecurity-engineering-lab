@@ -374,6 +374,29 @@ are unchanged. The count says what the file contained, not which sensors were
 deployed or how many events they might have missed.
 No sensors run. The exercise removes its temporary files.
 
+### Trace one reproduced finding line
+
+Use the line number in the reviewed finding's evidence list. After retaining
+the report and its pin, run from this project directory:
+
+```bash
+PYTHONPATH=src python -m event_normalizer.jsonl_review trace \
+  /private/capture.jsonl.gz /private/review.json --scope authorized \
+  --expected-input-sha256 "$INPUT_SHA256" --expected-report-sha256 "$REPORT_SHA256" \
+  --line 4 --output /private/selected.jsonl
+```
+
+Trace reproduces the complete review before writing only the selected original
+record to a new mode 0600 file. Physical line numbers include blank lines; for
+gzip they refer to expanded text. Leading spaces and LF, CRLF or a missing
+terminator are preserved. A valid input record outside the finding cannot be
+exported by this command. The bundled mixed-input demo traces line 4 but does
+not select the unrelated Suricata record. Stdout returns the line number and
+digests, without printing the record. Keep the extracted line private; it can
+contain network addresses or identifiers. Replay proves consistency with saved
+bytes, not source authenticity or a live event.
+
+
 ## Review an original text log in one workflow
 
 Use the [original-log review guide](docs/ORIGINAL_ZEEK_REVIEW.md) to create and

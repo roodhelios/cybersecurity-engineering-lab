@@ -47,6 +47,13 @@ def exercise():
         recipient = json.loads(reproduced.getvalue())
         if recipient['events_by_source'] != {'suricata': 1, 'zeek': 4}:
             raise ValueError('mixed input did not reproduce the expected sensor counts')
+        selected = root / 'line.jsonl'
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+            if review_main(['trace', str(original), str(report), *settings,
+                            '--expected-report-sha256', report_pin, '--line', '4', '--output', str(selected)]) != 0:
+                raise ValueError('finding record did not trace')
+        if selected.read_bytes() != zeek[1] + b'\n':
+            raise ValueError('selected raw record differs')
         with redirect_stdout(StringIO()) as rejected, redirect_stderr(StringIO()):
             if review_main(['verify', str(repacked), *verify]) != 2 or rejected.getvalue():
                 raise ValueError('repacked gzip was not rejected cleanly')
@@ -56,7 +63,7 @@ def exercise():
                 'events_read': retained['events_read'], 'finding_count': retained['finding_count'],
                 'zeek_evidence_lines': lines, 'suricata_alert_line': 2,
                 'recipient_status': recipient['status'], 'events_by_source': recipient['events_by_source'],
-                'repacked_gzip': 'rejected'}
+                'repacked_gzip': 'rejected', 'traced_finding_line': 4}
 
 
 if __name__ == '__main__':
