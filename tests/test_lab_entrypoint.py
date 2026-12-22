@@ -20,9 +20,9 @@ class LabEntryPointTests(unittest.TestCase):
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(main(['list', '--format', 'json']), 0)
             rows = json.loads(output.getvalue())['exercises']
-            self.assertEqual(len(rows), 27)
-            self.assertEqual(len({row['name'] for row in rows}), 27)
-            self.assertEqual(sum(row['dependencies'] == 'standard-library' for row in rows), 14)
+            self.assertEqual(len(rows), 28)
+            self.assertEqual(len({row['name'] for row in rows}), 28)
+            self.assertEqual(sum(row['dependencies'] == 'standard-library' for row in rows), 15)
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(main(['list']), 0)
             self.assertIn('requirements-auth.txt', output.getvalue())
@@ -51,6 +51,7 @@ class LabEntryPointTests(unittest.TestCase):
                     'tcp-reset-case': 'tcp_reset_evidence_case_exercise_passed',
                     'tcp-reset-quality': 'tcp_reset_capture_quality_exercise_passed',
                     'tcp-reset-context': 'tcp_reset_context_exercise_passed',
+                    'terraform-iam-coverage': 'terraform_iam_coverage_exercise_passed',
                     'cloudtrail-archive': 'cloudtrail_archive_exercise_passed',
                     'arp-compare': 'arp_comparison_exercise_passed', 'malware-notes': None,
                     'zeek-review': 'zeek_review_exercise_passed',
@@ -68,6 +69,11 @@ class LabEntryPointTests(unittest.TestCase):
                     payload = json.loads(result.stdout)
                     if status: self.assertEqual(payload['status'], status)
                     else: self.assertEqual(payload['report_type'], 'behavior-note-coverage')
+                    if name == 'terraform-iam-coverage':
+                        self.assertEqual(payload['outside_scope']['strict_exit'], 2)
+                        self.assertEqual(payload['scoped']['policies_reviewed'], 1)
+                        self.assertEqual(payload['scoped']['resources_outside_scope'], 1)
+                        self.assertEqual(payload['flagged']['finding_codes'], ['IAM001', 'IAM002'])
                     if name == 'mixed-jsonl-review':
                         self.assertEqual(payload['events_read'], 5)
                         self.assertEqual(payload['finding_count'], 1)
