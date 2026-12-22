@@ -7,6 +7,11 @@ The project reimplements and extends prior coursework with assistant support.
 Examples use synthetic local data. Nothing here deploys cloud resources, scans
 hosts, sends packets or runs malware.
 
+For a short cloud security exercise, run `python -m lab run terraform-iam-coverage`.
+It explains three offline review outcomes with synthetic Terraform JSON:
+no supported policy, one scoped policy and one policy with findings. See the
+[coverage walkthrough](projects/cloud-security/aws-cost-plan/README.md#review-iam-policies-in-a-terraform-plan).
+
 ## Start with a complete offline exercise
 
 From the repository root, use Python 3.11 or newer on POSIX:

@@ -48,6 +48,18 @@ and [managed policy reference](https://docs.aws.amazon.com/AWSCloudFormation/lat
 
 ## Review IAM policies in a Terraform plan
 
+From the repository root, run `python -m lab run terraform-iam-coverage`.
+The exercise checks three synthetic plans without installing Terraform or contacting AWS:
+
+| Input | Policies reviewed | Outside scope | Result |
+|---|---:|---:|---|
+| Role resource only | 0 | 1 | Default exits 0, strict mode exits 2 |
+| Role and scoped identity policy | 1 | 1 | Strict mode exits 0, no findings |
+| Role and wildcard identity policy | 1 | 1 | Strict mode exits 1, IAM001 and IAM002 |
+
+The role stays outside this review in all three cases. A reviewer still needs
+to check role trust and other unsupported authorization paths separately.
+
 Export a saved local plan with Terraform, then review the JSON without contacting AWS:
 
 ```bash
