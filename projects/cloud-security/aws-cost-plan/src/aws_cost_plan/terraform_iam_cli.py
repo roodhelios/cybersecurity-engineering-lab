@@ -12,7 +12,7 @@ from typing import Sequence
 from .terraform_iam import (
     TerraformPolicyError,
     load_terraform_json,
-    review_terraform_plan,
+    assess_terraform_plan,
 )
 
 
@@ -43,15 +43,26 @@ def main(argv: Sequence[str] | None = None) -> int:
         description="Review IAM policies in local terraform show -json plan output"
     )
     parser.add_argument("plan", type=Path)
+    parser.add_argument("--require-policy", action="store_true",
+                        help="fail if the plan has no supported policy documents")
     args = parser.parse_args(argv)
     try:
         plan = _read_plan(args.plan)
-        findings = review_terraform_plan(plan)
+        review = assess_terraform_plan(plan)
+        if args.require_policy and not review.policies_reviewed:
+            raise TerraformPolicyError("plan has no supported IAM policy documents")
     except (TerraformPolicyError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    print(json.dumps({"findings": [item.to_dict() for item in findings]}, indent=2))
-    return 1 if findings else 0
+    print(json.dumps({
+        "coverage": {
+            "planned_resources": review.planned_resources,
+            "policies_reviewed": review.policies_reviewed,
+            "resources_outside_scope": review.planned_resources - review.policies_reviewed,
+        },
+        "findings": [item.to_dict() for item in review.findings],
+    }, indent=2))
+    return 1 if review.findings else 0
 
 
 if __name__ == "__main__":

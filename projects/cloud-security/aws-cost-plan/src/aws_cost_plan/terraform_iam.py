@@ -114,7 +114,19 @@ def _module_resources(module: Mapping[str, Any], location: str) -> list[Mapping[
     return collected
 
 
+@dataclass(frozen=True, slots=True)
+class TerraformReview:
+    findings: tuple[TerraformFinding, ...]
+    planned_resources: int
+    policies_reviewed: int
+
+
 def review_terraform_plan(value: Mapping[str, Any]) -> tuple[TerraformFinding, ...]:
+    """Return only the findings for existing callers."""
+    return assess_terraform_plan(value).findings
+
+
+def assess_terraform_plan(value: Mapping[str, Any]) -> TerraformReview:
     """Review supported IAM policies in ``terraform show -json`` plan output.
 
     Only planned managed ``aws_iam_policy`` and ``aws_iam_role_policy`` resources
@@ -135,8 +147,11 @@ def review_terraform_plan(value: Mapping[str, Any]) -> tuple[TerraformFinding, .
 
     findings: list[TerraformFinding] = []
     seen_addresses: set[str] = set()
-    for resource in _module_resources(root_module, "root module"):
+    resources = _module_resources(root_module, "root module")
+    for resource in resources:
         resource_type = resource.get("type")
+        if not isinstance(resource_type, str) or not resource_type.strip():
+            raise TerraformPolicyError("planned resource needs a non-empty type")
         if resource_type not in SUPPORTED_RESOURCE_TYPES:
             continue
         address = resource.get("address")
@@ -168,4 +183,4 @@ def review_terraform_plan(value: Mapping[str, Any]) -> tuple[TerraformFinding, .
             )
             for item in policy_findings
         )
-    return tuple(findings)
+    return TerraformReview(tuple(findings), len(resources), len(seen_addresses))

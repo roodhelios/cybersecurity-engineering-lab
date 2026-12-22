@@ -139,7 +139,29 @@ class TerraformIamTests(unittest.TestCase):
         with redirect_stdout(output):
             status = main([str(ROOT / "examples" / "terraform-plan-iam.json")])
         self.assertEqual(status, 0)
-        self.assertEqual(json.loads(output.getvalue()), {"findings": []})
+        self.assertEqual(json.loads(output.getvalue()), {
+            "coverage": {"planned_resources": 2, "policies_reviewed": 2, "resources_outside_scope": 0},
+            "findings": [],
+        })
+
+    def test_cli_distinguishes_no_supported_policies_from_no_findings(self) -> None:
+        outside_scope = {"type": "aws_iam_role", "mode": "managed",
+                         "address": "aws_iam_role.example", "values": {}}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "plan.json"
+            path.write_text(json.dumps(plan([outside_scope])))
+            output, error = StringIO(), StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(main([str(path)]), 0)
+            self.assertEqual(json.loads(output.getvalue()), {
+                "coverage": {"planned_resources": 1, "policies_reviewed": 0, "resources_outside_scope": 1},
+                "findings": [],
+            })
+            output = StringIO()
+            with redirect_stdout(output), redirect_stderr(error):
+                self.assertEqual(main([str(path), "--require-policy"]), 2)
+            self.assertEqual(output.getvalue(), "")
+            self.assertIn("no supported IAM policy documents", error.getvalue())
 
     def test_cli_reports_findings_without_policy_payload(self) -> None:
         marker = "do-not-copy-policy-payload"

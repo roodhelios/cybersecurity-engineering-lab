@@ -53,10 +53,22 @@ Export a saved local plan with Terraform, then review the JSON without contactin
 ```bash
 terraform show -json SAVED_PLAN > /tmp/tfplan.json
 PYTHONPATH=src python -m aws_cost_plan.terraform_iam_cli /tmp/tfplan.json
-PYTHONPATH=src python -m aws_cost_plan.terraform_iam_cli examples/terraform-plan-iam.json
+PYTHONPATH=src python -m aws_cost_plan.terraform_iam_cli examples/terraform-plan-iam.json --require-policy
 ```
 
-The included synthetic example exits 0 with an empty findings list. The reviewer walks
+The included synthetic example exits 0 and prints:
+
+```json
+{
+  "coverage": {"planned_resources": 2, "policies_reviewed": 2, "resources_outside_scope": 0},
+  "findings": []
+}
+```
+
+Use `--require-policy` in workflows that expect at least one supported policy. It
+exits 2 when no policy was reviewed. Without the flag, use the coverage counts to
+distinguish an empty review from reviewed policies with no findings. The top-level
+`coverage` object is additive; the `findings` list is unchanged. The reviewer walks
 the root module and nested child modules, then checks planned managed
 `aws_iam_policy` and `aws_iam_role_policy` resources with the same IAM rules used by
 the JSON and CloudFormation entry points. A supported resource with an unknown,
