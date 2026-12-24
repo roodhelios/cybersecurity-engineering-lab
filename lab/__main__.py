@@ -28,6 +28,8 @@ EXERCISES = (
      'standard-library', 'Restore and reproduce a synthetic CloudTrail case and exact originals'),
     ('arp-compare', ('projects/network-defense/arp-consistency/demo_comparison.py',),
      'standard-library', 'Compare and reproduce saved synthetic ARP observation changes'),
+    ('malware-note-coverage', ('-m', 'projects.malware_analysis.demo_note_coverage'),
+     'standard-library', 'Contrast supplied-note requirements with pinned evidence-reference replay'),
     ('malware-notes', ('-m', 'projects.malware_analysis.report_summary',
                        'projects/malware_analysis/examples/synthetic-behavior-report-v2.json'),
      'standard-library', 'Summarize inert analysis notes without opening a sample'),
