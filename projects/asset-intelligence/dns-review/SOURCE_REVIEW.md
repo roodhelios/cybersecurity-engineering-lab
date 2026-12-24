@@ -127,6 +127,22 @@ local fixtures.
 
 ## Export a minimized recipient table
 
+Try the complete file-based export from the checkout root:
+
+```bash
+python -m lab run dns-sources
+```
+
+The synthetic exercise writes a report in a temporary private directory, invokes
+the real recipient CLI and checks four CSV rows with stable report-row references.
+Each status appears once. It then removes a report row and updates that report's
+supplied digest. Complete replay still rejects the filtered report before creating
+a second CSV; the original CSV stays unchanged. Expect `recipient_table_rows: 4`, `repinned_filtered_report: rejected`
+and `existing_table_preserved: true`. Temporary files are removed on completion.
+The exercise generates its own pins for a known fixture. Real recipients must
+select their originals and pins through an independently trusted process.
+Prepared with Codex assistance.
+
 Add `--table-output /private/source-review.csv` to the existing
 `dns_sources_verify.py` recipient command with all original ordered inputs,
 scope and independent pins. The command reproduces the full review before
