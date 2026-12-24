@@ -12,6 +12,10 @@ It explains three offline review outcomes with synthetic Terraform JSON:
 no supported policy, one scoped policy and one policy with findings. See the
 [coverage walkthrough](projects/cloud-security/aws-cost-plan/README.md#review-iam-policies-in-a-terraform-plan).
 
+For a safe malware-note example, run `python -m lab run malware-note-coverage`.
+It contrasts note requirements, missing references and pinned evidence replay
+without opening a sample. See the [inert-note guide](projects/malware_analysis/README.md).
+
 ## Start with a complete offline exercise
 
 From the repository root, use Python 3.11 or newer on POSIX:
