@@ -266,6 +266,14 @@ and missing observations, and flags byte-identical inputs. It does not count cop
 as independent corroboration. It also reproduces the complete report under separate
 original-byte pins and rejects a changed original. See the
 [source-review and recipient guide](projects/asset-intelligence/dns-review/SOURCE_REVIEW.md).
+The same exercise now exports four temporary recipient CSV rows, one per status,
+and rejects a filtered report even after its supplied digest is updated. Expect
+`recipient_table_rows: 4`, `repinned_filtered_report: rejected` and
+`existing_table_preserved: true`. It retains no output files. Use the guide's
+`--table-output` command with your independently selected originals and pins when
+you need a private retained table. Rows carry report references and counts, without
+hostnames or addresses. This is complete replay under the current implementation,
+not source authentication or independent corroboration.
 
 The eight DNS signature exercises require the listed optional PyNaCl dependency:
 

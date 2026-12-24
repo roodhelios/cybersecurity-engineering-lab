@@ -76,6 +76,12 @@ class LabEntryPointTests(unittest.TestCase):
                         self.assertEqual(payload['unreferenced_claims'], 1)
                         self.assertEqual(payload['missing_required_categories'], ['registry'])
                         self.assertFalse(payload['behavior_verified'])
+                    if name == 'dns-sources':
+                        self.assertEqual(payload['recipient_table_rows'], 4)
+                        self.assertEqual(payload['recipient_table_status_counts'],
+                            dict(agreement=1, disagreement=1, single_observation=1, not_observed=1))
+                        self.assertEqual(payload['repinned_filtered_report'], 'rejected')
+                        self.assertTrue(payload['existing_table_preserved'])
                     if name == 'terraform-iam-coverage':
                         self.assertEqual(payload['outside_scope']['strict_exit'], 2)
                         self.assertEqual(payload['scoped']['policies_reviewed'], 1)
