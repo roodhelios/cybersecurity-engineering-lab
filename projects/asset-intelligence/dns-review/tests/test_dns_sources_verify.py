@@ -71,6 +71,26 @@ class SourceRecipientTests(unittest.TestCase):
             with self.subTest(kind=kind), self.assertRaises(ValueError):
                 verifier.verify_sources(data, self.snapshots, self.scope, **pins)
 
+    def test_minimized_table_reproduces_every_row_and_rejects_repinned_edit(self):
+        import csv
+        table, receipt = verifier.render_verified_table(self.report, self.snapshots, self.scope, **self.pins)
+        rows = list(csv.DictReader(StringIO(table)))
+        full = review_sources(self.snapshots, self.scope)
+        self.assertEqual(len(rows), len(full["records"]))
+        for index, (row, original) in enumerate(zip(rows, full["records"]), 1):
+            self.assertEqual(row["report_row"], str(index))
+            self.assertEqual(row["status"], original["status"])
+            self.assertEqual(int(row["missing_inputs"]), len(original["missing_source_indexes"]))
+        self.assertEqual(receipt["table_sha256"], digest(table.encode()))
+        self.assertNotIn("example.test", table)
+        self.assertNotIn("192.0.2.", table)
+        edited = json.loads(self.report)
+        edited["records"][0]["status"] = "not_observed"
+        raw = json.dumps(edited).encode()
+        with self.assertRaises(ValueError):
+            verifier.render_verified_table(raw, self.snapshots, self.scope,
+                **dict(self.pins, expected_report_sha256=digest(raw)))
+
     def test_ambiguous_nonfinite_and_malformed_reports_are_rejected(self):
         bad = [b"\xff", b"{" * 1500, self.report.replace(b"{", b'{"schema_version": 1,', 1),
                self.report.replace(b"{", b'{"extra": NaN,', 1),
@@ -104,6 +124,14 @@ class SourceRecipientTests(unittest.TestCase):
             self.assertEqual(errors.getvalue(), "")
             self.assertEqual(json.loads(output.getvalue())["status"], "dns_source_review_reproduced")
             self.assertEqual(before, {p.name: p.read_bytes() for p in root.iterdir()})
+            table = root/"table.csv"
+            with redirect_stdout(StringIO()):
+                self.assertEqual(verifier.main(arguments + ["--table-output", str(table)]), 0)
+            saved = table.read_bytes()
+            self.assertEqual(table.stat().st_mode & 0o777, 0o600)
+            with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                self.assertEqual(verifier.main(arguments + ["--table-output", str(table)]), 2)
+            self.assertEqual(table.read_bytes(), saved)
             arguments[arguments.index("--expected-report-sha256") + 1] = "0" * 64
             with patch.object(verifier, "read_input", side_effect=AssertionError("originals must not open")):
                 with redirect_stdout(StringIO()) as output, redirect_stderr(StringIO()) as errors:

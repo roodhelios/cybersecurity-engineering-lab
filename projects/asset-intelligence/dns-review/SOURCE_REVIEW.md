@@ -124,3 +124,16 @@ keys, not general device identities. This command performs no queries, scans,
 enrichment, risk scoring, team routing, notifications or remediation. Scope is a
 caller claim, not permission proof. Prepared with assistant support and synthetic
 local fixtures.
+
+## Export a minimized recipient table
+
+Add `--table-output /private/source-review.csv` to the existing
+`dns_sources_verify.py` recipient command with all original ordered inputs,
+scope and independent pins. The command reproduces the full review before
+writing a new mode-0600 CSV. It refuses to replace an existing file.
+
+Rows retain the one-based report position, status and counts of observed inputs,
+missing inputs and address groups. They omit hostnames, addresses and collector
+labels. All statuses remain visible, including agreement and not observed.
+Use the private full report to resolve a row reference. Counts describe supplied
+claims, not independent corroboration or truth. No DNS query or scan runs.
