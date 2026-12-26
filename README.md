@@ -22,11 +22,20 @@ From the repository root, use Python 3.11 or newer on POSIX:
 
 ```bash
 python -m lab list
+python -m lab explain cloudtrail-archive
 python -m lab run cloudtrail-archive
 ```
 
 No account, package installation or AWS connection is needed for this exercise.
-It retains a synthetic CloudTrail case, its ordered plain/gzip originals and an
+Use `explain NAME` before running any catalog entry to see its actual Python
+command, repository-relative entry point, declared dependencies and nearest project
+README. `--format json` provides the same selection for local navigation tools.
+Inspection imports no exercise, installs nothing and does not verify dependencies
+or readiness. For example, `python -m lab explain dns-recipient` points to the DNS
+guide and optional signing requirements; it does not create keys or run signatures.
+Commands shown use `python` as a portable label; `lab run` uses your active interpreter.
+Prepared with Codex assistance.
+The CloudTrail exercise retains a synthetic case, its ordered plain/gzip originals and an
 allowlisted model-source snapshot, removes the separate originals, then restores
 and reproduces the evidence. Selected output fields:
 

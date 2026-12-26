@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -81,6 +82,9 @@ def main(argv=None):
     listing.add_argument('--format', choices=('text', 'json'), default='text')
     run = commands.add_parser('run', help='run one bundled synthetic exercise; no external input paths', allow_abbrev=False)
     run.add_argument('exercise', choices=[item[0] for item in EXERCISES])
+    explain = commands.add_parser('explain', help='inspect the command, dependencies and project guide without running it', allow_abbrev=False)
+    explain.add_argument('exercise', choices=[item[0] for item in EXERCISES])
+    explain.add_argument('--format', choices=('text', 'json'), default='text')
     args = parser.parse_args(argv)
     if args.command == 'list':
         rows = [dict(name=name, dependencies=dependencies, description=description)
@@ -93,7 +97,26 @@ def main(argv=None):
                 print(f"{row['name']}: {row['description']} [{row['dependencies']}]")
             print('Run: python -m lab run NAME. Detailed commands and limits: docs/local-workflows.md')
         return 0
-    _, command, _, _ = next(item for item in EXERCISES if item[0] == args.exercise)
+    name, command, dependencies, description = next(item for item in EXERCISES if item[0] == args.exercise)
+    if args.command == 'explain':
+        entrypoint = (Path(command[1].replace('.', '/')+'.py') if command[0] == '-m' else Path(command[0]))
+        guide = next(parent/'README.md' for parent in (ROOT/entrypoint).parents
+                     if parent.is_relative_to(ROOT) and (parent/'README.md').is_file())
+        row = dict(schema_version=1, name=name, description=description, dependencies=dependencies,
+            command=['python', *command], entrypoint=entrypoint.as_posix(),
+            guide=guide.relative_to(ROOT).as_posix(), run_command=['python', '-m', 'lab', 'run', name],
+            executed=False, dependencies_checked=False)
+        if args.format == 'json':
+            print(json.dumps(row, sort_keys=True))
+        else:
+            print(f"{name}: {description}")
+            print('Dependencies: '+dependencies+' (not checked or installed)')
+            print('Entry point: '+row['entrypoint'])
+            print('Guide: '+row['guide'])
+            print('Underlying command from checkout root: '+shlex.join(row['command']))
+            print('Run bundled exercise: '+shlex.join(row['run_command']))
+            print('Inspection only. No exercise imported or executed.')
+        return 0
     try:
         return subprocess.run([sys.executable, *command], cwd=ROOT, check=False).returncode
     except OSError:
