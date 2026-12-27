@@ -1,4 +1,4 @@
-"""Discover and run a fixed set of bundled offline exercises from the repository root."""
+"""Discover bundled exercises or review explicitly selected saved local telemetry."""
 
 import argparse
 import json
@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DNS = 'projects/asset-intelligence/dns-review/'
 AUTH = DNS+'requirements-auth.txt'
 
-# Command arguments are repository constants. No user input becomes a path or command.
+# Catalog commands are repository constants. Exercise names never become paths or commands.
 EXERCISES = (
     ("tcp-reset-text-handoff", ("projects/network-defense/tcp-reset-review/zeek_case_handoff.py", "demo"),
      "standard-library", "Carry and reproduce an original Zeek text case after removing its separate inputs"),
@@ -85,7 +85,27 @@ def main(argv=None):
     explain = commands.add_parser('explain', help='inspect the command, dependencies and project guide without running it', allow_abbrev=False)
     explain.add_argument('exercise', choices=[item[0] for item in EXERCISES])
     explain.add_argument('--format', choices=('text', 'json'), default='text')
+    telemetry = commands.add_parser('telemetry', help='create or reproduce a private review of saved local telemetry', allow_abbrev=False)
+    telemetry_commands = telemetry.add_subparsers(dest='telemetry_command', required=True)
+    for operation in ('create', 'verify'):
+        selected = telemetry_commands.add_parser(operation, allow_abbrev=False)
+        selected.add_argument('input', type=Path)
+        selected.add_argument('--input-format', choices=('jsonl', 'zeek-text'), required=True)
+        selected.add_argument('--scope', choices=('synthetic', 'owned', 'authorized'), required=True)
+        selected.add_argument('--expected-input-sha256', required=True)
+        if operation == 'create': selected.add_argument('--output', type=Path, required=True)
+        else:
+            selected.add_argument('report', type=Path)
+            selected.add_argument('--expected-report-sha256', required=True)
     args = parser.parse_args(argv)
+    if args.command == 'telemetry':
+        # Also support running this file directly from outside the checkout.
+        sys.path.insert(0, str(ROOT))
+        try:
+            from lab.telemetry import run as review_telemetry
+            return review_telemetry(args)
+        finally:
+            sys.path.remove(str(ROOT))
     if args.command == 'list':
         rows = [dict(name=name, dependencies=dependencies, description=description)
                 for name, _, dependencies, description in EXERCISES]
