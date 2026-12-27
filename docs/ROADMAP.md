@@ -45,6 +45,11 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   UTF-8 bytes without exporting unrelated records. Event equality still does
   not imply original-file identity.
 
+- [x] Expose existing saved JSONL and Zeek text review/replay from the repository
+  root with explicit format, scope and independent input/report pins. Plain/gzip
+  private reports retain project-byte compatibility. This adds navigation and
+  complete retained-file commands, not new detector rules or sensor validation.
+
 ## Milestone 2: Aegis authorization core
 
 - [x] Write a scoped threat model for tool-using AI agents.

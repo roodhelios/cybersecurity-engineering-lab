@@ -54,6 +54,26 @@ This proves local byte and model consistency, not source truth, containment or
 recovery of an AWS account. The [archive guide](projects/cloud-security/aws-cost-plan/docs/cloudtrail-archive.md)
 shows retained-file commands, publication bounds and trust requirements.
 
+## Review your saved telemetry
+
+The root command now creates and reproduces private reviews of your owned or
+explicitly authorized JSONL and Zeek text logs, including gzip, without changing
+directories or setting `PYTHONPATH`:
+
+```bash
+python -m lab telemetry create INPUT --input-format jsonl --scope owned \
+  --expected-input-sha256 REVIEWED_INPUT_SHA256 --output NEW_PRIVATE_REPORT
+python -m lab telemetry verify INPUT PRIVATE_REPORT --input-format jsonl --scope owned \
+  --expected-input-sha256 REVIEWED_INPUT_SHA256 --expected-report-sha256 REVIEWED_REPORT_SHA256
+```
+
+Use `--input-format zeek-text` for the supported saved `conn.log` text subset.
+Replace all placeholders through your review process. The [saved-telemetry quickstart](docs/saved-telemetry.md)
+provides a copyable fixture example, selected output, report compatibility and limits.
+Both formats reuse the existing project reviewers. Outputs keep original-byte and
+line references; stdout omits addresses, connection IDs and paths. No sensor or
+network is started, and no-findings output is not evidence of safety.
+
 ## Choose a project
 
 | Area | Working local behavior | Guide |
@@ -171,7 +191,7 @@ python -m lab run tcp-reset-quality
 python -m lab run tcp-reset-case
 ```
 
-The catalog contains 26 fixed exercises. The first thirteen use only the standard
+The catalog contains 29 fixed exercises. The first sixteen use only the standard
 library. `arp-compare` returns `arp_comparison_exercise_passed` and reproduces both
 saved synthetic input sets. `malware-notes` returns `report_type: behavior-note-coverage`
 with two claimed observations and one unlinked observation. It opens no sample.

@@ -2,7 +2,9 @@
 
 Run commands from the repository root. Start with [the short project overview](../README.md) or
 `python -m lab list` to choose a bundled exercise. This reference preserves the
-existing retained-file commands and their boundaries.
+existing retained-file commands and their boundaries. For saved JSONL or Zeek text
+logs, start with the [root telemetry command](saved-telemetry.md); its private reports
+remain compatible with the detailed event-normalizer workflows.
 
 Python tools for turning security telemetry, authorization decisions, and analysis
 notes into evidence another engineer can reproduce and review.
