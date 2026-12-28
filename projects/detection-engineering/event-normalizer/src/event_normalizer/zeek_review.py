@@ -4,6 +4,7 @@ import argparse
 import gzip
 import hashlib
 from io import BytesIO, StringIO
+from itertools import islice
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,7 @@ import re
 import stat
 import sys
 import tempfile
+import zlib
 
 from .correlation_cli import correlate_jsonl
 from .evidence_verify import MAX_REPORT_BYTES, _canonical, _unique
@@ -19,11 +21,7 @@ from .zeek_tsv import import_conn_log
 MAX_INPUT_BYTES = 16 * 1024 * 1024
 
 
-def build_review(data, *, scope):
-    if type(data) is not bytes or len(data) > MAX_INPUT_BYTES:
-        raise ValueError('expected at most 16 MiB of original bytes')
-    if scope not in ('synthetic', 'owned', 'authorized'):
-        raise ValueError('explicit input scope required')
+def _expand(data):
     compressed = data.startswith(b'\x1f\x8b')
     expanded = data
     if compressed:
@@ -31,6 +29,15 @@ def build_review(data, *, scope):
             expanded = stream.read(MAX_INPUT_BYTES+1)
         if len(expanded) > MAX_INPUT_BYTES:
             raise ValueError('expanded input exceeds 16 MiB')
+    return expanded, compressed
+
+
+def build_review(data, *, scope):
+    if type(data) is not bytes or len(data) > MAX_INPUT_BYTES:
+        raise ValueError('expected at most 16 MiB of original bytes')
+    if scope not in ('synthetic', 'owned', 'authorized'):
+        raise ValueError('explicit input scope required')
+    expanded, compressed = _expand(data)
     events = import_conn_log(StringIO(expanded.decode('utf-8')))
     converted = '\n'.join(json.dumps(event, sort_keys=True, allow_nan=False) for event in events)
     correlation = correlate_jsonl(StringIO(converted), include_evidence=True)
@@ -47,7 +54,7 @@ def build_review(data, *, scope):
                 'source authenticity or confirmed compromise established.'}
 
 
-def verify_review(data, report_data, *, scope, expected_report_sha256):
+def _verify_review(data, report_data, *, scope, expected_report_sha256):
     if not isinstance(expected_report_sha256, str) or re.fullmatch('[0-9a-f]{64}', expected_report_sha256) is None:
         raise ValueError('independently retained report SHA-256 required')
     if (type(report_data) is not bytes or len(report_data) > MAX_REPORT_BYTES or
@@ -59,10 +66,43 @@ def verify_review(data, report_data, *, scope, expected_report_sha256):
     if retained != _canonical(expected):
         raise ValueError('complete original-log review did not reproduce')
     result = expected['correlation']
-    return {'status': 'zeek_text_review_reproduced', 'input_sha256': expected['input_sha256'],
+    receipt = {'status': 'zeek_text_review_reproduced', 'input_sha256': expected['input_sha256'],
             'report_sha256': expected_report_sha256, 'compression': expected['compression'],
             'events_read': result['events_read'], 'finding_count': result['finding_count'],
             'evidence_references': sum(len(f['evidence']) for f in result['findings'])}
+
+    return expected, receipt
+
+
+def verify_review(data, report_data, *, scope, expected_report_sha256):
+    return _verify_review(data, report_data, scope=scope,
+                          expected_report_sha256=expected_report_sha256)[1]
+
+
+def trace_review_line(data, report_data, *, original_line, expected_input_sha256,
+                      scope, expected_report_sha256):
+    """Reproduce the complete review before returning one cited original text line."""
+    if type(original_line) is not int or original_line < 1:
+        raise ValueError('positive original text line required')
+    if (type(data) is not bytes or len(data) > MAX_INPUT_BYTES or
+            type(expected_input_sha256) is not str or
+            re.fullmatch('[0-9a-f]{64}', expected_input_sha256) is None or
+            hashlib.sha256(data).hexdigest() != expected_input_sha256):
+        raise ValueError('bounded original bytes must match independent SHA-256')
+    report, _ = _verify_review(data, report_data, scope=scope,
+                               expected_report_sha256=expected_report_sha256)
+    if not any(reference['original_line_number'] == original_line
+               for finding in report['correlation']['findings'] for reference in finding['evidence']):
+        raise ValueError('original line is not cited by a reproduced finding')
+    expanded, _ = _expand(data)
+    # Match the importer's LF line counting while preserving original CRLF bytes.
+    with StringIO(expanded.decode('utf-8')) as source:
+        line = next(islice(source, original_line-1, original_line), None)
+    if line is None: raise ValueError('reproduced original line is missing')
+    raw = line.encode('utf-8')
+    return raw, dict(status='zeek_finding_line_traced', line_number=original_line,
+        line_sha256=hashlib.sha256(raw).hexdigest(), input_sha256=expected_input_sha256,
+        report_sha256=expected_report_sha256)
 
 
 def _read(path, limit):
@@ -92,16 +132,26 @@ def main(argv=None):
     commands = parser.add_subparsers(dest='command', required=True)
     create = commands.add_parser('create', allow_abbrev=False)
     verify = commands.add_parser('verify', allow_abbrev=False)
-    for sub in (create, verify):
+    trace = commands.add_parser('trace', allow_abbrev=False)
+    for sub in (create, verify, trace):
         sub.add_argument('input', type=Path)
         sub.add_argument('--scope', choices=('synthetic', 'owned', 'authorized'), required=True)
     create.add_argument('--output', type=Path, required=True, help='new private JSON report')
-    verify.add_argument('report', type=Path)
-    verify.add_argument('--expected-report-sha256', required=True)
+    for sub in (verify, trace):
+        sub.add_argument('report', type=Path)
+        sub.add_argument('--expected-report-sha256', required=True)
+    trace.add_argument('--expected-input-sha256', required=True)
+    trace.add_argument('--line', type=int, required=True)
+    trace.add_argument('--output', type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         data = _read(args.input, MAX_INPUT_BYTES)
-        if args.command == 'verify':
+        if args.command == 'trace':
+            row, result = trace_review_line(data, _read(args.report, MAX_REPORT_BYTES),
+                original_line=args.line, expected_input_sha256=args.expected_input_sha256,
+                expected_report_sha256=args.expected_report_sha256, scope=args.scope)
+            _publish(args.output, row)
+        elif args.command == 'verify':
             result = verify_review(data, _read(args.report, MAX_REPORT_BYTES), scope=args.scope,
                                    expected_report_sha256=args.expected_report_sha256)
         else:
@@ -112,7 +162,7 @@ def main(argv=None):
             result = {'status': 'zeek_text_review_created', 'report_sha256': hashlib.sha256(rendered).hexdigest(),
                       'events_read': report['correlation']['events_read'],
                       'finding_count': report['correlation']['finding_count']}
-    except (OSError, EOFError, ValueError, TypeError, KeyError, UnicodeError, RecursionError, OverflowError):
+    except (OSError, EOFError, zlib.error, ValueError, TypeError, KeyError, UnicodeError, RecursionError, OverflowError):
         print('error: original Zeek review failed; check private input, scope, report pin and new output path', file=sys.stderr)
         return 2
     print(json.dumps(result, sort_keys=True))
