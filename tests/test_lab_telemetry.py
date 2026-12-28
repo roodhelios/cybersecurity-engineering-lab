@@ -195,6 +195,53 @@ class LabTelemetryTests(unittest.TestCase):
         self.assertEqual(output.read_bytes(),gzip.decompress(raw).split(b'\n')[7]+b'\n')
         self.assertEqual(set(p.name for p in self.root.iterdir()),{source.name,report.name,output.name})
 
+    def references(self, source, raw, kind, report, output):
+        args=['telemetry','references',str(source),str(report),'--input-format',kind,
+            '--scope','synthetic','--expected-input-sha256',digest(raw),
+            '--expected-report-sha256',digest(report.read_bytes()),'--output',str(output)]
+        with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+            code=main(args)
+        return code,out.getvalue(),err.getvalue()
+
+    def test_reference_listing_selects_exact_traceable_lines_in_both_formats(self):
+        for kind in ('jsonl','zeek-text'):
+            for compressed in (False,True):
+                source,raw=self.inputs(kind,compressed); report=self.root/f'{kind}-{compressed}.json'
+                output=self.root/f'{kind}-{compressed}.refs'
+                self.assertEqual(self.command('create',source,raw,kind,report)[0],0)
+                saved=report.read_bytes()
+                code,out,err=self.references(source,raw,kind,report,output)
+                self.assertEqual((code,err),(0,'')); receipt=json.loads(out)
+                listing=json.loads(output.read_bytes())
+                self.assertEqual(receipt['reference_count'],4)
+                self.assertEqual(receipt['output_sha256'],digest(output.read_bytes()))
+                self.assertEqual(output.stat().st_mode & 0o777,0o600)
+                self.assertEqual([r['original_line'] for r in listing['references']],
+                                 list(range(1,5)) if kind=='jsonl' else list(range(8,12)))
+                self.assertEqual([r['event_position'] for r in listing['references']],list(range(1,5)))
+                self.assertEqual([r['finding_index'] for r in listing['references']],[1]*4)
+                for row in listing['references']:
+                    line=self.root/f'{kind}-{compressed}-{row["reference_index"]}.line'
+                    self.assertEqual(self.trace_command(source,raw,kind,report,row['original_line'],line)[0],0)
+                for private in ('192.0.2.',str(self.root),'saved-input'):
+                    self.assertNotIn(private,out+output.read_text())
+                self.assertEqual(self.references(source,raw,kind,report,output)[0],2)
+                self.assertEqual((source.read_bytes(),report.read_bytes()),(raw,saved))
+
+    def test_reference_listing_rejects_repinned_omissions_and_preserves_symlinks(self):
+        for kind in ('jsonl','zeek-text'):
+            source,raw=self.inputs(kind); report=self.root/(kind+'.json'); output=self.root/(kind+'.refs')
+            self.assertEqual(self.command('create',source,raw,kind,report)[0],0)
+            saved=report.read_bytes(); value=json.loads(saved)
+            value['correlation']['findings'][0]['evidence'].pop()
+            report.write_bytes(json.dumps(value).encode())
+            code,out,err=self.references(source,raw,kind,report,output)
+            self.assertEqual((code,out),(2,'')); self.assertFalse(output.exists())
+            self.assertNotIn(str(self.root),err); report.write_bytes(saved)
+            output.symlink_to(source)
+            self.assertEqual(self.references(source,raw,kind,report,output)[0],2)
+            self.assertEqual(source.read_bytes(),raw)
+
     def test_help_and_invalid_choices_do_not_load_adapters(self):
         with patch.object(telemetry,'_adapter',side_effect=AssertionError('must not import')):
             for args,expected in [(['telemetry','--help'],0),

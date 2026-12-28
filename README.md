@@ -74,6 +74,11 @@ Both formats reuse the existing project reviewers. Outputs keep original-byte an
 line references; stdout omits addresses, connection IDs and paths. No sensor or
 network is started, and no-findings output is not evidence of safety.
 
+Use `python -m lab telemetry references` with the same input, report, pins, format,
+scope and a new `--output` path to list valid original line numbers privately.
+The [reference listing example](docs/saved-telemetry.md#list-valid-original-references-before-tracing)
+shows the complete command without opening the operational report.
+
 To extract a cited original text line after complete replay:
 
 ```bash
