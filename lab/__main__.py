@@ -85,9 +85,9 @@ def main(argv=None):
     explain = commands.add_parser('explain', help='inspect the command, dependencies and project guide without running it', allow_abbrev=False)
     explain.add_argument('exercise', choices=[item[0] for item in EXERCISES])
     explain.add_argument('--format', choices=('text', 'json'), default='text')
-    telemetry = commands.add_parser('telemetry', help='create or reproduce a private review of saved local telemetry', allow_abbrev=False)
+    telemetry = commands.add_parser('telemetry', help='create, reproduce or trace a private review of saved local telemetry', allow_abbrev=False)
     telemetry_commands = telemetry.add_subparsers(dest='telemetry_command', required=True)
-    for operation in ('create', 'verify'):
+    for operation in ('create', 'verify', 'trace'):
         selected = telemetry_commands.add_parser(operation, allow_abbrev=False)
         selected.add_argument('input', type=Path)
         selected.add_argument('--input-format', choices=('jsonl', 'zeek-text'), required=True)
@@ -97,6 +97,9 @@ def main(argv=None):
         else:
             selected.add_argument('report', type=Path)
             selected.add_argument('--expected-report-sha256', required=True)
+        if operation == 'trace':
+            selected.add_argument('--line', type=int, required=True)
+            selected.add_argument('--output', type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == 'telemetry':
         # Also support running this file directly from outside the checkout.

@@ -56,7 +56,7 @@ shows retained-file commands, publication bounds and trust requirements.
 
 ## Review your saved telemetry
 
-The root command now creates and reproduces private reviews of your owned or
+The root command now creates, reproduces and traces private reviews of your owned or
 explicitly authorized JSONL and Zeek text logs, including gzip, without changing
 directories or setting `PYTHONPATH`:
 
@@ -73,6 +73,18 @@ provides a copyable fixture example, selected output, report compatibility and l
 Both formats reuse the existing project reviewers. Outputs keep original-byte and
 line references; stdout omits addresses, connection IDs and paths. No sensor or
 network is started, and no-findings output is not evidence of safety.
+
+To extract a cited original text line after complete replay:
+
+```bash
+python -m lab telemetry trace INPUT REPORT --input-format zeek-text --scope owned \
+  --expected-input-sha256 REVIEWED_INPUT_SHA256 --expected-report-sha256 REVIEWED_REPORT_SHA256 \
+  --line ORIGINAL_LINE --output NEW_PRIVATE_TSV
+```
+
+JSONL uses the same interface with `--input-format jsonl`.
+The [copyable trace example](docs/saved-telemetry.md#trace-a-finding-to-one-private-original-line)
+explains original versus converted line numbers, private output and source limits.
 
 ## Choose a project
 

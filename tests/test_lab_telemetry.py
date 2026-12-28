@@ -125,6 +125,76 @@ class LabTelemetryTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)['events_read'],4)
         self.assertEqual(set(p.name for p in self.root.iterdir()),{renamed.name,report.name})
 
+    def trace_command(self, source, raw, kind, report, line, output, **changes):
+        args = ['telemetry','trace',str(source),str(report),'--input-format',kind,
+                '--scope','synthetic','--expected-input-sha256',changes.get('input_pin',digest(raw)),
+                '--expected-report-sha256',changes.get('report_pin',digest(report.read_bytes())),
+                '--line',str(line),'--output',str(output)]
+        with redirect_stdout(StringIO()) as out, redirect_stderr(StringIO()) as err:
+            code = main(args)
+        return code,out.getvalue(),err.getvalue()
+
+    def test_trace_both_formats_plain_gzip_and_exact_project_parity(self):
+        for kind in ('jsonl','zeek-text'):
+            for compressed in (False,True):
+                with self.subTest(kind=kind,compressed=compressed):
+                    source,raw=self.inputs(kind,compressed); report=self.root/f'{kind}-{compressed}.json'
+                    self.assertEqual(self.command('create',source,raw,kind,report)[0],0)
+                    original=gzip.decompress(raw) if compressed else raw
+                    line=1 if kind=='jsonl' else 8; output=self.root/f'{kind}-{compressed}.line'
+                    code,out,err=self.trace_command(source,raw,kind,report,line,output)
+                    self.assertEqual((code,err),(0,'')); receipt=json.loads(out)
+                    expected=original.split(b'\n')[line-1]+b'\n'
+                    self.assertEqual(output.read_bytes(),expected)
+                    self.assertEqual(output.stat().st_mode & 0o777,0o600)
+                    project_row,_=telemetry._adapter(kind).trace_review_line(raw,report.read_bytes(),
+                        original_line=line,scope='synthetic',expected_input_sha256=digest(raw),
+                        expected_report_sha256=digest(report.read_bytes()))
+                    self.assertEqual(project_row,expected)
+                    self.assertEqual(receipt['status'],'telemetry_finding_line_traced')
+                    self.assertEqual(receipt['line_sha256'],digest(expected))
+                    self.assertEqual(receipt['line_number'],line)
+                    self.assertFalse(receipt['source_authenticated']); self.assertFalse(receipt['sensor_execution_verified'])
+                    for private in ('192.0.2.',str(self.root),'saved-input'): self.assertNotIn(private,out)
+                    self.assertEqual(source.read_bytes(),raw)
+                    self.assertEqual(self.trace_command(source,raw,kind,report,line,output)[0],2)
+                    self.assertEqual(output.read_bytes(),expected)
+
+    def test_trace_replays_entire_report_before_output_and_rejects_uncited_lines(self):
+        for kind in ('jsonl','zeek-text'):
+            source,raw=self.inputs(kind); report=self.root/(kind+'.json'); output=self.root/(kind+'.line')
+            self.assertEqual(self.command('create',source,raw,kind,report)[0],0)
+            line=1 if kind=='jsonl' else 8
+            for changes in ({'input_pin':'0'*64},{'report_pin':'0'*64}):
+                with patch.object(telemetry._adapter(kind),'trace_review_line',side_effect=AssertionError('must not replay')):
+                    self.assertEqual(self.trace_command(source,raw,kind,report,line,output,**changes)[0],2)
+            for uncited in (0,999,7 if kind=='zeek-text' else 5):
+                code,out,err=self.trace_command(source,raw,kind,report,uncited,output)
+                self.assertEqual((code,out),(2,'')); self.assertNotIn(str(self.root),err)
+                self.assertFalse(output.exists())
+            saved=report.read_bytes(); value=json.loads(saved)
+            value['correlation']['findings'][0]['evidence'].pop()
+            report.write_bytes(json.dumps(value).encode())
+            self.assertEqual(self.trace_command(source,raw,kind,report,line,output)[0],2)
+            self.assertFalse(output.exists()); report.write_bytes(saved)
+            output.symlink_to(source)
+            self.assertEqual(self.trace_command(source,raw,kind,report,line,output)[0],2)
+            self.assertEqual(source.read_bytes(),raw)
+
+    def test_trace_in_fresh_no_site_process_from_another_directory(self):
+        source,raw=self.inputs('zeek-text',True); report=self.root/'private report.json'
+        self.assertEqual(self.command('create',source,raw,'zeek-text',report)[0],0)
+        output=self.root/'$(not-a-command) line.tsv'
+        args=[sys.executable,'-S',str(ROOT/'lab/__main__.py'),'telemetry','trace',source.name,
+            report.name,'--input-format','zeek-text','--scope','synthetic',
+            '--expected-input-sha256',digest(raw),'--expected-report-sha256',digest(report.read_bytes()),
+            '--line','8','--output',output.name]
+        result=subprocess.run(args,cwd=self.root,capture_output=True,text=True,timeout=10)
+        self.assertEqual((result.returncode,result.stderr),(0,''))
+        self.assertEqual(json.loads(result.stdout)['line_number'],8)
+        self.assertEqual(output.read_bytes(),gzip.decompress(raw).split(b'\n')[7]+b'\n')
+        self.assertEqual(set(p.name for p in self.root.iterdir()),{source.name,report.name,output.name})
+
     def test_help_and_invalid_choices_do_not_load_adapters(self):
         with patch.object(telemetry,'_adapter',side_effect=AssertionError('must not import')):
             for args,expected in [(['telemetry','--help'],0),

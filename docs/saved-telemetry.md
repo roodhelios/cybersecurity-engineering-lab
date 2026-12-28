@@ -59,10 +59,40 @@ line numbers. See [original JSONL review](../projects/detection-engineering/even
 and [original Zeek text review](../projects/detection-engineering/event-normalizer/docs/ORIGINAL_ZEEK_REVIEW.md)
 for detector semantics, evidence tracing and the supported subset.
 
+## Trace a finding to one private original line
+
+Use the same independently retained input/report pins and selected scope. For the
+JSONL fixture above, the first finding cites original decompressed lines 1 to 4:
+
+```bash
+python -m lab telemetry trace "$input_file" "$review_dir/review.json" \
+  --input-format jsonl --scope synthetic --expected-input-sha256 "$input_pin" \
+  --expected-report-sha256 REVIEWED_REPORT_SHA256 --line 1 \
+  --output "$review_dir/line-1.jsonl"
+```
+
+Expect `telemetry_finding_line_traced`, `input_format: jsonl`, `line_number: 1`,
+input/report/line digests and false source/sensor verification flags. The new
+mode-0600 output contains exactly that original UTF-8 line and its line ending.
+Stdout contains no raw line, address, connection ID or path.
+
+For a Zeek text report, select `--input-format zeek-text` and its own input/report
+pins. Use `--line 8` for the text fixture, with a new TSV output path. Its finding
+cites `original_line_number` values 8 to 11. Converted event `line_number` values
+1 to 4 refer to intermediate normalized positions and reject as original lines.
+Gzip traces the decompressed line and still requires the exact compressed input pin.
+
+The complete report must reproduce before extraction. Uncited lines, repinned
+edited evidence and wrong input/report pins reject without creating output.
+Existing destinations and both inputs are preserved. Trace output can contain
+operational data and additional original columns outside normalized fields. Keep
+it private, outside Git, and share only with an authorized recipient. Digests can
+link records across reports. Neither a trace nor its digest authenticates the source.
+
 ## Failure behavior and limits
 
-Both input formats require an explicit input SHA-256 at the root. Verification
-also requires a report pin; both pins precede parsing/replay. Complete report
+Both input formats require an explicit input SHA-256 at the root. Verification and tracing
+also require a report pin; both pins precede parsing/replay. Complete report
 comparison rejects removed findings/references or changed metadata even after the
 edited report is repinned. Repacking gzip changes the original-byte identity and
 cannot reproduce an old report merely by updating the input pin.
