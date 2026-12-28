@@ -32,6 +32,18 @@ def run(args):
         pins._pin(data, args.expected_input_sha256, LIMIT)
         settings = dict(scope=args.scope)
         if args.input_format == 'jsonl': settings['expected_input_sha256'] = args.expected_input_sha256
+        if args.telemetry_command == 'trace':
+            raw = io._read(args.report, LIMIT)
+            pins._pin(raw, args.expected_report_sha256, LIMIT)
+            row, receipt = from_adapter.trace_review_line(data, raw, original_line=args.line,
+                expected_input_sha256=args.expected_input_sha256, scope=args.scope,
+                expected_report_sha256=args.expected_report_sha256)
+            io._publish(args.output, row)
+            summary = dict(status='telemetry_finding_line_traced', input_format=args.input_format,
+                input_sha256=args.expected_input_sha256, report_sha256=args.expected_report_sha256,
+                line_number=receipt['line_number'], line_sha256=receipt['line_sha256'],
+                source_authenticated=False, sensor_execution_verified=False)
+            print(json.dumps(summary, sort_keys=True)); return 0
         if args.telemetry_command == 'create':
             report = from_adapter.build_review(data, **settings)
             if args.input_format == 'jsonl':

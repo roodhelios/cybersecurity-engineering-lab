@@ -66,3 +66,31 @@ live collector or a power-loss durability protocol. Reports contain operational
 addresses/findings, so retain them privately outside Git. Pins prove byte equality,
 not source truth, reviewer identity, pin freshness or compromise. Current-model
 reproduction does not provide historical detector dispatch. Prepared with assistant support.
+
+## Trace one cited original line
+
+After selecting the original input and report digests independently, extract a
+finding's `original_line_number`, rather than its converted event `line_number`:
+
+```bash
+PYTHONPATH=src python -m event_normalizer.zeek_review trace \
+  tests/fixtures/repeated_attempts.log "$review_dir/review.json" \
+  --scope synthetic --expected-input-sha256 TRUSTED_INPUT_SHA256 \
+  --expected-report-sha256 TRUSTED_REPORT_SHA256 --line 8 \
+  --output "$review_dir/line-8.tsv"
+```
+
+Replace both placeholders with independently retained pins. Expect
+`zeek_finding_line_traced`, line number 8 and input/report/line digests. The new
+mode-0600 TSV contains exactly that original UTF-8 line, including its original
+line ending. Gzip selects the decompressed text line while retaining the compressed
+input pin. Lines 8 to 11 are cited in this fixture; converted positions 1 to 4 are
+not original evidence lines and reject. Headers and unrelated lines also reject.
+
+Both pins are checked before import. Every report field must reproduce before
+line selection or publication, so repinning an edited reference does not authorize
+extraction. Existing outputs are preserved. Stdout contains no raw row, address,
+connection ID or path. The private line can contain operational data, including
+columns outside normalized fields. Treat it like the original, keep it outside Git
+and share it only with an authorized recipient. Digests are correlatable identifiers,
+not source authentication or a safe-to-publish assertion. Prepared with Codex assistance.

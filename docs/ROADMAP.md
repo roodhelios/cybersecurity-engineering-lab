@@ -49,6 +49,9 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
   root with explicit format, scope and independent input/report pins. Plain/gzip
   private reports retain project-byte compatibility. This adds navigation and
   complete retained-file commands, not new detector rules or sensor validation.
+  Both formats now trace a cited original line to exact private UTF-8 bytes after
+  complete report reproduction. Text traces use original line numbers and preserve
+  CRLF endings; converted event positions do not authorize unrelated extraction.
 
 ## Milestone 2: Aegis authorization core
 
