@@ -32,6 +32,32 @@ def run(args):
         pins._pin(data, args.expected_input_sha256, LIMIT)
         settings = dict(scope=args.scope)
         if args.input_format == 'jsonl': settings['expected_input_sha256'] = args.expected_input_sha256
+        if args.telemetry_command == 'references':
+            raw = io._read(args.report, LIMIT)
+            pins._pin(raw, args.expected_report_sha256, LIMIT)
+            checked = from_adapter.verify_review(data, raw,
+                expected_report_sha256=args.expected_report_sha256, **settings)
+            # Text verification returns a receipt; only parse the now-reproduced report.
+            report = checked if args.input_format == 'jsonl' else json.loads(raw)
+            rows = []
+            for finding_index, finding in enumerate(report['correlation']['findings'], 1):
+                for reference_index, reference in enumerate(finding['evidence'], 1):
+                    rows.append(dict(finding_index=finding_index, reference_index=reference_index,
+                        original_line=reference['line_number'] if args.input_format == 'jsonl'
+                                      else reference['original_line_number'],
+                        event_position=reference['line_number']))
+            listing = dict(schema_version=1, input_format=args.input_format,
+                input_sha256=args.expected_input_sha256, report_sha256=args.expected_report_sha256,
+                finding_count=report['correlation']['finding_count'], references=rows,
+                source_authenticated=False, sensor_execution_verified=False)
+            rendered = (json.dumps(listing, sort_keys=True, indent=2)+'\n').encode('utf-8')
+            if len(rendered) > LIMIT: raise ValueError('reference listing exceeds bound')
+            io._publish(args.output, rendered)
+            print(json.dumps(dict(status='telemetry_references_created',
+                reference_count=len(rows), finding_count=listing['finding_count'],
+                output_sha256=hashlib.sha256(rendered).hexdigest(),
+                source_authenticated=False, sensor_execution_verified=False), sort_keys=True))
+            return 0
         if args.telemetry_command == 'trace':
             raw = io._read(args.report, LIMIT)
             pins._pin(raw, args.expected_report_sha256, LIMIT)

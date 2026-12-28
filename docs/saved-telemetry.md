@@ -113,3 +113,27 @@ is not a power-loss/concurrent-writer guarantee. Pins and current-model replay d
 not establish source truth, capture coverage, malicious activity or historical
 model execution. No normalization or correlation rule changed for this interface.
 Prepared with Codex assistance and synthetic local fixtures.
+
+## List valid original references before tracing
+
+You do not need to open the full operational report to select a line:
+
+```bash
+python -m lab telemetry references "$input_file" "$review_dir/review.json" \
+  --input-format jsonl --scope synthetic --expected-input-sha256 "$input_pin" \
+  --expected-report-sha256 REVIEWED_REPORT_SHA256 --output "$review_dir/references.json"
+```
+
+Use the independently retained report digest. Expect `telemetry_references_created`,
+one finding and four references. The new mode-0600 JSON lists one-based finding and
+reference indices, `original_line` and `event_position`, plus the input/report pins.
+For this JSONL fixture both positions are 1 to 4. With `zeek-text` and its own
+original/report pins, original lines are 8 to 11 and converted event positions are
+1 to 4. Pass `original_line` to `trace --line`, never the converted position.
+
+The whole report must reproduce before listing. Edited or omitted references reject
+even if repinned. No raw event, address, connection ID, source path or rule text is
+exported. Empty findings produce an empty reference list, not a safety verdict.
+The listing remains private because counts, line positions and digests are linkable.
+It does not authenticate sources or establish current sensor execution. Existing
+outputs are preserved. Prepared with Codex assistance and synthetic fixtures.
