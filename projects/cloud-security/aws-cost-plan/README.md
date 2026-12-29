@@ -46,6 +46,15 @@ policy document fails closed instead of being silently skipped. See the AWS
 [inline policy resource reference](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-iam-policy.html),
 and [managed policy reference](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-iam-managedpolicy.html).
 
+## Retain a saved-plan review for another reviewer
+
+Run `python demo_terraform_iam_review.py` from this project, or use its full path
+from the repository root. The [retained-review workflow](docs/terraform-iam-review.md)
+creates a private complete report and reproduces every finding/coverage field from
+independently pinned original bytes. It includes a standard-library quickstart,
+representative output and explicit subset/model limits. Existing IAM and Terraform
+review rules are reused; this adds a handoff rather than live permission validation.
+
 ## Review IAM policies in a Terraform plan
 
 From the repository root, run `python -m lab run terraform-iam-coverage`.

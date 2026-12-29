@@ -76,6 +76,9 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
 - [x] Review planned IAM policies in a bounded Terraform plan JSON subset. The local
   parser covers two managed AWS IAM policy resource types and nested modules. It does
   not parse Terraform configuration, trust policies, attachments, or effective access.
+  A separate private retained review now binds exact saved-plan bytes, independent
+  scope/policy requirements and a current-source fingerprint. Complete recipient
+  replay preserves coverage counts and all findings; no live AWS access is involved.
 - [x] Add bounded CloudTrail-oriented triage rules using synthetic JSON Lines events.
   Current rules are triage signals, not proof of account compromise.
 - [x] Create an offline account-compromise triage and response-planning runbook.
