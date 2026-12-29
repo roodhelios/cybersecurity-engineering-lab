@@ -12,6 +12,12 @@ It explains three offline review outcomes with synthetic Terraform JSON:
 no supported policy, one scoped policy and one policy with findings. See the
 [coverage walkthrough](projects/cloud-security/aws-cost-plan/README.md#review-iam-policies-in-a-terraform-plan).
 
+To retain and hand off an exact saved-plan review, run
+`python projects/cloud-security/aws-cost-plan/demo_terraform_iam_review.py`.
+The [retained IAM review guide](projects/cloud-security/aws-cost-plan/docs/terraform-iam-review.md)
+shows private creation and complete recipient replay, with coverage counts and
+unchanged static policy rules. It never connects to AWS or verifies effective access.
+
 For a safe malware-note example, run `python -m lab run malware-note-coverage`.
 It contrasts note requirements, missing references and pinned evidence replay
 without opening a sample. See the [inert-note guide](projects/malware_analysis/README.md).
