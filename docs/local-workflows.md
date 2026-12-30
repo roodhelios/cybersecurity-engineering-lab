@@ -6,6 +6,19 @@ existing retained-file commands and their boundaries. For saved JSONL or Zeek te
 logs, start with the [root telemetry command](saved-telemetry.md); its private reports
 remain compatible with the detailed event-normalizer workflows.
 
+For a shorter selection, run:
+
+```bash
+python -m lab list --area network-defense --dependencies standard-library
+```
+
+This lists six bundled network exercises. Use `--dependencies optional` for declared extra requirements and
+`--format json` for the same filtered rows. Area choices come from the catalog's
+trusted project entry points, including `malware-analysis` for its module commands.
+Filters preserve catalog order and may return no matches with exit 0. They do not
+inspect installations, import exercises or run services. Use `explain NAME` to read
+the selected command and guide before running it. Prepared with Codex assistance.
+
 Python tools for turning security telemetry, authorization decisions, and analysis
 notes into evidence another engineer can reproduce and review.
 

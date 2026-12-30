@@ -75,11 +75,23 @@ EXERCISES = (
 )
 
 
+def _entrypoint(command):
+    return Path(command[1].replace('.', '/')+'.py') if command[0] == '-m' else Path(command[0])
+
+
+def _area(command):
+    return _entrypoint(command).parts[1].replace('_', '-')
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
     listing = commands.add_parser('list', help='list exercises without importing or running them', allow_abbrev=False)
     listing.add_argument('--format', choices=('text', 'json'), default='text')
+    listing.add_argument('--area', choices=sorted({_area(item[1]) for item in EXERCISES}),
+                         help='select one project area without running its exercises')
+    listing.add_argument('--dependencies', choices=('all', 'standard-library', 'optional'), default='all',
+                         help='filter declared requirements; does not inspect installed packages')
     run = commands.add_parser('run', help='run one bundled synthetic exercise; no external input paths', allow_abbrev=False)
     run.add_argument('exercise', choices=[item[0] for item in EXERCISES])
     explain = commands.add_parser('explain', help='inspect the command, dependencies and project guide without running it', allow_abbrev=False)
@@ -110,18 +122,22 @@ def main(argv=None):
             sys.path.remove(str(ROOT))
     if args.command == 'list':
         rows = [dict(name=name, dependencies=dependencies, description=description)
-                for name, _, dependencies, description in EXERCISES]
+                for name, command, dependencies, description in EXERCISES
+                if (args.area is None or _area(command) == args.area) and
+                   (args.dependencies == 'all' or
+                    (dependencies == 'standard-library') == (args.dependencies == 'standard-library'))]
         if args.format == 'json':
             print(json.dumps(dict(schema_version=1, exercises=rows), sort_keys=True))
         else:
             print('Bundled synthetic exercises. Python 3.11+ on POSIX. No network calls.')
+            if not rows: print('No bundled exercises match the selected filters.')
             for row in rows:
                 print(f"{row['name']}: {row['description']} [{row['dependencies']}]")
             print('Run: python -m lab run NAME. Detailed commands and limits: docs/local-workflows.md')
         return 0
     name, command, dependencies, description = next(item for item in EXERCISES if item[0] == args.exercise)
     if args.command == 'explain':
-        entrypoint = (Path(command[1].replace('.', '/')+'.py') if command[0] == '-m' else Path(command[0]))
+        entrypoint = _entrypoint(command)
         guide = next(parent/'README.md' for parent in (ROOT/entrypoint).parents
                      if parent.is_relative_to(ROOT) and (parent/'README.md').is_file())
         row = dict(schema_version=1, name=name, description=description, dependencies=dependencies,
