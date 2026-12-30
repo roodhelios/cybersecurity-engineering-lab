@@ -15,6 +15,39 @@ from lab.__main__ import EXERCISES, ROOT, main
 
 
 class LabEntryPointTests(unittest.TestCase):
+    def test_area_and_declared_dependency_filters_preserve_catalog_order(self):
+        with patch('lab.__main__.subprocess.run', side_effect=AssertionError('must not execute')):
+            def rows(*flags):
+                with redirect_stdout(StringIO()) as output:
+                    self.assertEqual(main(['list','--format','json',*flags]),0)
+                return json.loads(output.getvalue())['exercises']
+            all_rows=rows()
+            network=rows('--area','network-defense','--dependencies','standard-library')
+            self.assertEqual([row['name'] for row in network],
+                ['tcp-reset-text-handoff','tcp-reset-text-case','tcp-reset-case',
+                 'tcp-reset-quality','tcp-reset-context','arp-compare'])
+            standard=rows('--dependencies','standard-library');optional=rows('--dependencies','optional')
+            self.assertEqual(len(standard),16);self.assertEqual(len(optional),13)
+            self.assertEqual({row['name'] for row in standard+optional},{row['name'] for row in all_rows})
+            self.assertEqual(rows('--area','cloud-security','--dependencies','optional'),[])
+            self.assertEqual([row['name'] for row in rows('--area','malware-analysis')],
+                             ['malware-note-coverage','malware-notes'])
+            with redirect_stdout(StringIO()) as output:
+                self.assertEqual(main(['list','--area','cloud-security','--dependencies','optional']),0)
+            self.assertIn('No bundled exercises match',output.getvalue())
+
+    def test_filtered_listing_without_packages_rejects_unknown_area_without_writes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args=[sys.executable,'-S',str(ROOT/'lab/__main__.py'),'list','--area','network-defense',
+                  '--dependencies','standard-library','--format','json']
+            result=subprocess.run(args,cwd=directory,capture_output=True,text=True,timeout=10)
+            self.assertEqual((result.returncode,result.stderr),(0,''))
+            self.assertEqual(len(json.loads(result.stdout)['exercises']),6)
+            args[args.index('network-defense')]='../../untrusted'
+            rejected=subprocess.run(args,cwd=directory,capture_output=True,text=True,timeout=10)
+            self.assertEqual(rejected.returncode,2);self.assertEqual(rejected.stdout,'')
+            self.assertEqual(list(Path(directory).iterdir()),[])
+
     def test_explain_maps_every_catalog_entry_without_execution(self):
         with patch('lab.__main__.subprocess.run', side_effect=AssertionError('must not execute')):
             for name, command, dependencies, description in EXERCISES:

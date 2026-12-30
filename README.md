@@ -32,7 +32,20 @@ python -m lab explain cloudtrail-archive
 python -m lab run cloudtrail-archive
 ```
 
-No account, package installation or AWS connection is needed for this exercise.
+To narrow the catalog to a topic and declared dependency level:
+
+```bash
+python -m lab list --area network-defense --dependencies standard-library
+python -m lab list --area asset-intelligence --dependencies optional --format json
+```
+
+The first command lists six network exercises in catalog order. Available areas
+appear in `python -m lab list --help`. `optional` selects entries declaring extra
+requirements, not packages missing from your environment. Filters combine; no
+matches returns an empty JSON list or a text notice with exit 0. Default listing
+and JSON fields are unchanged. Selection imports no exercise and checks no readiness.
+
+No account, package installation or AWS connection is needed for the CloudTrail exercise.
 Use `explain NAME` before running any catalog entry to see its actual Python
 command, repository-relative entry point, declared dependencies and nearest project
 README. `--format json` provides the same selection for local navigation tools.
