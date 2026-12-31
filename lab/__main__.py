@@ -13,6 +13,8 @@ AUTH = DNS+'requirements-auth.txt'
 
 # Catalog commands are repository constants. Exercise names never become paths or commands.
 EXERCISES = (
+    ('asset-source-table', ('projects/asset-intelligence/asset-identity-review/source_review_csv.py', 'demo'),
+     'standard-library', 'Export and reproduce every host group under independently pinned source constraints'),
     ("tcp-reset-text-handoff", ("projects/network-defense/tcp-reset-review/zeek_case_handoff.py", "demo"),
      "standard-library", "Carry and reproduce an original Zeek text case after removing its separate inputs"),
     ('tcp-reset-text-case', ('projects/network-defense/tcp-reset-review/zeek_text_case.py', 'demo'),

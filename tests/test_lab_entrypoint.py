@@ -27,7 +27,7 @@ class LabEntryPointTests(unittest.TestCase):
                 ['tcp-reset-text-handoff','tcp-reset-text-case','tcp-reset-case',
                  'tcp-reset-quality','tcp-reset-context','arp-compare'])
             standard=rows('--dependencies','standard-library');optional=rows('--dependencies','optional')
-            self.assertEqual(len(standard),16);self.assertEqual(len(optional),13)
+            self.assertEqual(len(standard),17);self.assertEqual(len(optional),13)
             self.assertEqual({row['name'] for row in standard+optional},{row['name'] for row in all_rows})
             self.assertEqual(rows('--area','cloud-security','--dependencies','optional'),[])
             self.assertEqual([row['name'] for row in rows('--area','malware-analysis')],
@@ -81,9 +81,9 @@ class LabEntryPointTests(unittest.TestCase):
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(main(['list', '--format', 'json']), 0)
             rows = json.loads(output.getvalue())['exercises']
-            self.assertEqual(len(rows), 29)
-            self.assertEqual(len({row['name'] for row in rows}), 29)
-            self.assertEqual(sum(row['dependencies'] == 'standard-library' for row in rows), 16)
+            self.assertEqual(len(rows), 30)
+            self.assertEqual(len({row['name'] for row in rows}), 30)
+            self.assertEqual(sum(row['dependencies'] == 'standard-library' for row in rows), 17)
             with redirect_stdout(StringIO()) as output:
                 self.assertEqual(main(['list']), 0)
             self.assertIn('requirements-auth.txt', output.getvalue())

@@ -24,6 +24,12 @@ without opening a sample. See the [inert-note guide](projects/malware_analysis/R
 
 ## Start with a complete offline exercise
 
+For a table of host identity claims under independently pinned source constraints,
+run `python -m lab run asset-source-table`. The [constrained table guide](projects/asset-intelligence/asset-identity-review/SOURCE_TABLE.md)
+keeps all groups and conflicts, checks identifier grants and capture bounds, and
+reproduces a received CSV from its originals. It does not establish source truth
+or accepted asset ownership.
+
 From the repository root, use Python 3.11 or newer on POSIX:
 
 ```bash
