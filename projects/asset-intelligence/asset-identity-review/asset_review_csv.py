@@ -19,10 +19,16 @@ COLUMNS = ("scope", "namespace", "review_sha256", "group_id", "identity_status",
 def export_csv(originals, *, namespace, scope):
     # Never interpret an incoming report as a completed review.
     report = review_sources(originals, namespace=namespace, scope=scope)
+    return _render_csv(report)
+
+
+def _render_csv(report, *, context=None):
+    """Render only a freshly reviewed internal result; callers validate originals."""
+    scope, namespace = report['scope'], report['namespace']
     digest = _digest(report)
     conflicts = {finding["finding_id"]: finding for finding in report["findings"]}
     output = StringIO(newline="")
-    writer = csv.DictWriter(output, fieldnames=COLUMNS, lineterminator="\n")
+    writer = csv.DictWriter(output, fieldnames=COLUMNS + tuple(context or {}), lineterminator="\n")
     writer.writeheader()
     for group in report["groups"]:
         numbers = {reference["input_number"] for reference in group["source_records"]}
@@ -38,7 +44,7 @@ def export_csv(originals, *, namespace, scope):
         # text comes only from strict identifier grammars or fixed status strings.
         for name in ("source_inputs", "source_records", "hostname_claims", "address_claims", "conflicting_identifiers"):
             row[name] = _canonical(row[name]).decode("utf-8")
-        writer.writerow(row)
+        writer.writerow(row | (context or {}))
     data = output.getvalue().encode("utf-8")
     if len(data) > MAX_CSV_BYTES:
         raise ValueError("CSV exceeds output bound")

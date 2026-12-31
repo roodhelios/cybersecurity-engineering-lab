@@ -101,6 +101,11 @@ The backlog is ordered to produce complete, reviewable systems instead of many d
 
 ## Milestone 4: Safe asset intelligence
 
+The separate source-constrained host table now checks the pinned ordered originals,
+identifier grants and capture bounds before exporting every group. Recipient replay
+regenerates the whole CSV and preserves unresolved conflicts. Enrollment, collection
+truth, physical identity and accepted ownership remain unfinished.
+
 - [ ] Define fixture-based asset and finding schemas. The first bounded DNS observation
   contract and exact hostname-scope policy now work with synthetic fixtures. The first reviewed address-mismatch finding and review-team contract now work.
   Broader finding and accepted-ownership contracts remain unfinished.
