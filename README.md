@@ -22,6 +22,11 @@ For a safe malware-note example, run `python -m lab run malware-note-coverage`.
 It contrasts note requirements, missing references and pinned evidence replay
 without opening a sample. See the [inert-note guide](projects/malware_analysis/README.md).
 
+For tables backed by enrolled source-key claims, the [source authentication guide](projects/asset-intelligence/asset-identity-review/SOURCE_AUTH.md#export-and-reproduce-an-enrolled-source-table)
+now supports private CSV export and complete recipient reproduction through the
+existing signed review command. Source truth and latest-policy selection remain
+unverified.
+
 ## Start with a complete offline exercise
 
 For a table of host identity claims under independently pinned source constraints,
