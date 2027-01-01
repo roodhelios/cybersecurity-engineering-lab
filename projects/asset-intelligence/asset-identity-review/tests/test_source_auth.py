@@ -270,5 +270,70 @@ class SourceAuthenticationTests(unittest.TestCase):
                 self.assertEqual(out.getvalue(), '')
             self.assertNotIn(str(root), err.getvalue())
 
+    def table(self, **changes):
+        return auth.export_table(self.originals, self.requirements, self.policy_data, self.bundle(),
+            **(self.options | {'expected_bundle_sha256': digest(self.bundle())} | changes))
+
+    def verify_table(self, data, **changes):
+        return auth.verify_table(data, self.originals, self.requirements, self.policy_data, self.bundle(),
+            **(self.options | {'expected_bundle_sha256': digest(self.bundle()),
+                              'expected_csv_sha256': digest(data)} | changes))
+
+    def test_authenticated_csv_retains_groups_context_and_honest_flags(self):
+        import csv
+        data, summary = self.table()
+        rows = list(csv.DictReader(StringIO(data.decode())))
+        self.assertEqual(len(rows), 6)
+        self.assertEqual(sum(row['identity_status'] == 'unresolved_identity_conflict' for row in rows), 2)
+        for row in rows:
+            self.assertEqual(row['collector_key_claims_verified'], 'true')
+            for field in ('source_truth_verified', 'collector_independence_verified', 'current_policy_verified'):
+                self.assertEqual(row[field], 'false')
+            self.assertEqual(row['authenticated_review_sha256'], auth._digest(self.review()))
+        self.assertEqual(self.table(), (data, summary))
+        self.assertEqual(self.verify_table(data)['status'], 'authenticated_source_identity_csv_reproduced')
+
+    def test_repinned_csv_filter_and_context_changes_reject(self):
+        data, _ = self.table()
+        for changed in (b'\n'.join(data.splitlines()[:-1])+b'\n',
+                        data.replace(b',true,false,false,false', b',true,true,false,false')):
+            self.assertNotEqual(changed, data)
+            with self.assertRaises(ValueError): self.verify_table(changed)
+        for at in ('2026-11-17T00:03:00Z', '2026-11-17T00:31:00Z'):
+            with self.assertRaises(ValueError): self.verify_table(data, at=at)
+
+    def test_csv_pin_and_bound_precede_authentication(self):
+        data, _ = self.table()
+        with patch.object(auth, 'export_table', side_effect=AssertionError('must not authenticate')):
+            with self.assertRaises(ValueError): self.verify_table(data, expected_csv_sha256='0'*64)
+            with patch.object(auth, 'MAX_CSV_BYTES', 1), self.assertRaises(ValueError):
+                self.verify_table(data)
+
+    def test_csv_rechecks_native_signatures_before_rendering(self):
+        self.claims[0]['signature_b64'] = self.claims[1]['signature_b64']
+        with patch.object(auth, '_render_csv', side_effect=AssertionError('must not render')):
+            with self.assertRaises(ValueError): self.table()
+
+    def test_csv_cli_private_exclusive_and_read_only_recipient(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory); args = []
+            for i, data in enumerate(self.originals):
+                path = root / ('source'+str(i)+'.json'); path.write_bytes(data); args.append(str(path))
+            for name, data in [('requirements', self.requirements), ('authority', self.policy_data), ('bundle', self.bundle())]:
+                path = root / (name+'.json'); path.write_bytes(data)
+                args += ['--'+name, str(path), '--expected-'+name+'-sha256', digest(data)]
+            args += ['--scope', 'synthetic', '--namespace', 'synthetic-assets', '--at', self.options['at']]
+            target = root / 'review.csv'
+            create = ['export-csv', *args, '--output', str(target)]
+            with redirect_stdout(StringIO()) as out: self.assertEqual(auth.main(create), 0)
+            for private in (str(root), 'mock-cloud', 'collector-0'): self.assertNotIn(private, out.getvalue())
+            self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+            before = {p.name:p.read_bytes() for p in root.iterdir()}
+            with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+                self.assertEqual(auth.main(create), 2)
+                self.assertEqual(auth.main(['verify-csv', str(target), *args,
+                    '--expected-csv-sha256', digest(target.read_bytes())]), 0)
+            self.assertEqual(before, {p.name:p.read_bytes() for p in root.iterdir()})
+
 
 if __name__ == '__main__': unittest.main()

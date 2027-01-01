@@ -169,3 +169,56 @@ and advances a pinned local recipient head before state-aware source review. The
 direct historical interface above does not use it automatically. Global freshness,
 independent issuer provisioning/recovery and collection-process evidence remain unfinished.
 Prepared with assistant support and synthetic inputs.
+
+## Export and reproduce an enrolled-source table
+
+Use the same separately selected originals, requirements, authority, claim bundle,
+pins, scope, namespace and review instant as the JSON review above. Replace the
+`review` command with `export-csv` and choose a new private `.csv` output path.
+No custom JSON-to-CSV script is needed. For example, with the same shell variables
+and private inputs used for a JSON review:
+
+```bash
+python projects/asset-intelligence/asset-identity-review/source_auth.py export-csv \
+  /private/sources/cloud.json /private/sources/endpoint.json \
+  --requirements /private/source-requirements.json --expected-requirements-sha256 "$requirements_sha256" \
+  --authority /private/source-authority.json --expected-authority-sha256 "$authority_sha256" \
+  --bundle /private/source-claims.json --expected-bundle-sha256 "$bundle_sha256" \
+  --scope owned --namespace reviewed-assets --at "$review_at" \
+  --output /private/reviews/new-enrolled-table.csv
+```
+
+Select the variables independently from your trusted review context. These paths
+are examples, not included real data. The fixture tests exercise the same commands
+with temporary synthetic sources and native PyNaCl signatures:
+
+```bash
+python -m unittest discover -s projects/asset-intelligence/asset-identity-review/tests -p test_source_auth.py -v
+```
+
+A recipient changes `export-csv` to `verify-csv`, places the received CSV path
+before the source paths, removes `--output`, and supplies
+`--expected-csv-sha256 REVIEWED_CSV_SHA256`. All other independently selected
+arguments remain required. Verification pins the received bytes first, rechecks
+every source signature and policy constraint, then reproduces the entire CSV.
+Repinning a filtered table, changing a context flag or selecting a different
+review instant does not make the received table reproduce.
+
+The fixture yields six rows for seven records, including two unresolved conflict
+rows. Success returns `authenticated_source_identity_csv_created` or
+`authenticated_source_identity_csv_reproduced`, counts and digests. Private source
+claims and paths remain out of stdout. Creation uses the existing exclusive mode
+0600 publisher; verification writes nothing. CSV size is bounded at 32 MiB.
+
+Each group keeps the existing table columns plus requirements, authority, bundle
+and canonical authenticated-review digests, the selected verification instant and
+explicit claim flags. `collector_key_claims_verified` is true;
+`source_truth_verified`, `collector_independence_verified` and
+`current_policy_verified` are false. This direct pinned-context interface does
+not consult retained policy state or establish latest policy, trusted capture time,
+physical collector independence or accepted ownership. Empty sources still undergo
+full verification but produce only the header, so retain the returned context
+summary separately. No summary or spreadsheet is an independent trust anchor.
+
+The older unsigned and source-constrained CSV formats and JSON report commands
+retain their existing bytes and semantics. Prepared with assistant support.

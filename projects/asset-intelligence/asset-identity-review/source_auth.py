@@ -7,11 +7,13 @@ import json
 from pathlib import Path
 import sys
 
-from asset_review import LABEL, MAX_INPUT_BYTES, _canonical, _exact, _label, _publish, _read
+from asset_review import LABEL, MAX_INPUT_BYTES, _canonical, _digest, _exact, _label, _publish, _read
 from source_review import (
     MAX_REPORT_BYTES, MAX_REQUIREMENTS_BYTES, _check_source, _instant, _parse, _pin,
     _requirements, review_constrained,
 )
+
+from asset_review_csv import MAX_CSV_BYTES, _render_csv
 
 PURPOSE = 'lab-asset-source-claim-v1'
 DOMAIN = PURPOSE.encode('ascii') + b'\x00'
@@ -193,6 +195,33 @@ def verify_report(report_data, originals, requirements_data, authority_data, bun
            for key in ('record_count', 'group_count', 'unresolved_component_count')}}
 
 
+def export_table(originals, requirements_data, authority_data, bundle_data, **settings):
+    """Render every group only after the existing source-key review succeeds."""
+    report = review_authenticated(originals, requirements_data, authority_data, bundle_data, **settings)
+    context = dict(requirements_sha256=settings['expected_requirements_sha256'],
+        authority_sha256=report['authority_sha256'], bundle_sha256=report['bundle_sha256'],
+        authenticated_review_sha256=_digest(report), verified_at=report['verified_at'],
+        collector_key_claims_verified='true', source_truth_verified='false',
+        collector_independence_verified='false', current_policy_verified='false')
+    data, summary = _render_csv(report['constrained_review']['review'], context=context)
+    return data, dict(summary, status='authenticated_source_identity_csv_created',
+        **{key: value for key, value in context.items() if not key.endswith('_verified')},
+        collector_key_claims_verified=True, source_truth_verified=False,
+        collector_independence_verified=False, current_policy_verified=False)
+
+
+def verify_table(received, originals, requirements_data, authority_data, bundle_data, *,
+                 expected_csv_sha256, **settings):
+    """Check the received pin before reproducing all bytes at the selected instant."""
+    if type(received) is not bytes or not 0 < len(received) <= MAX_CSV_BYTES:
+        raise ValueError('bounded received CSV required')
+    _pin(received, expected_csv_sha256)
+    reproduced, summary = export_table(originals, requirements_data, authority_data, bundle_data, **settings)
+    if received != reproduced:
+        raise ValueError('complete authenticated CSV did not reproduce')
+    return dict(summary, status='authenticated_source_identity_csv_reproduced')
+
+
 def exercise():
     SigningKey, _, _ = _crypto(); root = Path(__file__).resolve().parent / 'examples'
     originals = [(root/name).read_bytes() for name in ('cloud.json', 'endpoint.json')]
@@ -226,11 +255,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('demo')
-    for command in ('review', 'verify'):
+    for command in ('review', 'verify', 'export-csv', 'verify-csv'):
         selected = commands.add_parser(command, allow_abbrev=False)
-        if command == 'verify':
+        if command in ('verify', 'verify-csv'):
             selected.add_argument('report', type=Path)
-            selected.add_argument('--expected-report-sha256', required=True)
+            selected.add_argument('--expected-' + ('csv' if command == 'verify-csv' else 'report') + '-sha256', required=True)
         else:
             selected.add_argument('--output', type=Path, required=True)
         selected.add_argument('sources', nargs='+', type=Path)
@@ -253,10 +282,17 @@ def main(argv=None):
                 namespace=args.namespace, at=args.at)
             # Capture each input once. The report's own time or policy claims
             # never select options for recipient verification.
-            report_data = _read(args.report, MAX_REPORT_BYTES) if args.command == 'verify' else None
+            report_data = (_read(args.report, MAX_CSV_BYTES if args.command == 'verify-csv' else MAX_REPORT_BYTES)
+                           if args.command in ('verify', 'verify-csv') else None)
             inputs = ([_read(path) for path in args.sources], _read(args.requirements),
                       _read(args.authority), _read(args.bundle))
-            if args.command == 'verify':
+            if args.command == 'verify-csv':
+                result = verify_table(report_data, *inputs,
+                    expected_csv_sha256=args.expected_csv_sha256, **options)
+            elif args.command == 'export-csv':
+                data, result = export_table(*inputs, **options)
+                _publish(args.output, data)
+            elif args.command == 'verify':
                 result = verify_report(report_data, *inputs,
                     expected_report_sha256=args.expected_report_sha256, **options)
             else:

@@ -151,6 +151,9 @@ truth, physical identity and accepted ownership remain unfinished.
   A temporary CLI exercise reaches report creation and recipient reproduction.
   Operational key provisioning, source truth and current enrollment distribution
   remain external; this does not complete accepted ownership.
+  CSV export and complete recipient replay now reuse the same per-source signature
+  checks and independently selected context, retaining every group and explicit
+  limits on source truth, collector independence and current-policy claims.
   A recipient can now reproduce every field of that authenticated review from the
   originals and independently selected report/context pins and review instant.
   This checks historical selected-claim consistency, not current authorization or

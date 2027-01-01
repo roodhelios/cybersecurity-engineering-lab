@@ -50,6 +50,9 @@ inputs and reports private and outside Git. Remove the temporary directory when 
 retention is needed. Exit 0 includes unresolved findings; exit 2 publishes nothing
 new and returns a fixed diagnostic without raw private fields or paths.
 
+For enrolled source-key claims, use [authenticated CSV export and recipient replay](SOURCE_AUTH.md#export-and-reproduce-an-enrolled-source-table). Both commands recheck the
+existing signatures and independently pinned review context before rendering rows.
+
 ## Export groups for table review
 
 For a spreadsheet or another CSV reader, regenerate the review from the original
