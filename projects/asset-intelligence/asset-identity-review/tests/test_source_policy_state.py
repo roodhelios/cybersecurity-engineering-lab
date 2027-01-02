@@ -62,6 +62,8 @@ class PolicyStateTests(unittest.TestCase):
         self.assertEqual(result['group_count'], 6)
         self.assertEqual(result['unresolved_component_count'], 1)
         self.assertTrue(result['old_bundle_rejected'])
+        for flag in ('selected_csv_reproduced','stale_table_state_rejected','revoked_table_bundle_rejected'):
+            self.assertTrue(result[flag])
         self.assertFalse(result['global_latest_verified'])
 
     def test_signed_context_purpose_types_bounds_and_windows(self):
@@ -191,6 +193,112 @@ class PolicyStateTests(unittest.TestCase):
             with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
                 self.assertEqual(policy.main(args), 2)
         self.assertFalse((self.root / 'output').exists())
+
+    def table_inputs(self):
+        update=self.issue(); selected=self.select(update)
+        originals=[(self.root/name).read_bytes() for name in ('cloud.json','endpoint.json')]
+        requirements=(self.root/'source-requirements.json').read_bytes()
+        common=dict(expected_requirements_sha256=policy.digest(requirements),
+            expected_authority_sha256=policy.digest(self.authority),scope='synthetic',
+            namespace='synthetic-assets',at=self.context['at'])
+        claims=[]
+        for number,rule in enumerate(json.loads(requirements)['sources']):
+            signer=policy.auth._crypto()[0]((self.root/('seed-'+str(number))).read_bytes())
+            claims.append(policy.auth.create_claim(originals[number],requirements,self.authority,
+                source_id=rule['source_id'],signing_key=signer,issued_at='2026-11-17T00:01:00Z',
+                expires_at='2026-11-17T00:31:00Z',**common))
+        bundle=_canonical(dict(schema_version=1,claims=claims))
+        inputs=(self.path,self.issuer,originals,requirements,bundle)
+        options=dict(self.context,expected_state_sha256=selected['state_sha256'],
+            expected_requirements_sha256=policy.digest(requirements),expected_bundle_sha256=policy.digest(bundle))
+        return inputs,options,update
+
+    def test_selected_table_keeps_all_groups_revision_and_honest_flags(self):
+        import csv
+        inputs,options,_=self.table_inputs();before=self.path.read_bytes()
+        data,summary=policy.export_table(*inputs,**options)
+        rows=list(csv.DictReader(StringIO(data.decode())))
+        self.assertEqual(len(rows),6)
+        self.assertEqual(sum(row['identity_status']=='unresolved_identity_conflict' for row in rows),2)
+        for row in rows:
+            self.assertEqual(row['state_sha256'],options['expected_state_sha256'])
+            self.assertEqual(row['policy_sequence'],'1');self.assertEqual(row['policy_audience'],'local-reviewer')
+            for name in ('selected_policy_revision_authenticated','collector_key_claims_verified'):
+                self.assertEqual(row[name],'true')
+            for name in ('global_latest_verified','source_truth_verified','collector_independence_verified'):
+                self.assertEqual(row[name],'false')
+        self.assertEqual(policy.verify_table(data,*inputs,expected_csv_sha256=policy.digest(data),**options)['status'],
+            'selected_policy_identity_csv_reproduced')
+        self.assertNotIn('policy_audience',summary);self.assertEqual(self.path.read_bytes(),before)
+
+    def test_repinned_filtered_changed_flags_and_instant_do_not_reproduce_csv(self):
+        inputs,options,_=self.table_inputs();data,_=policy.export_table(*inputs,**options)
+        for changed in (b'\n'.join(data.splitlines()[:-1])+b'\n',
+                        data.replace(b',true,true,false,false,false',b',true,true,true,false,false')):
+            self.assertNotEqual(changed,data)
+            with self.assertRaises(ValueError):policy.verify_table(changed,*inputs,
+                expected_csv_sha256=policy.digest(changed),**options)
+        for at in ('2026-11-17T00:03:00Z','2026-11-17T00:31:00Z'):
+            with self.assertRaises(ValueError):policy.verify_table(data,*inputs,
+                expected_csv_sha256=policy.digest(data),**(options|dict(at=at)))
+
+    def test_csv_rejects_stale_state_and_old_bundle_after_revoking_advance(self):
+        inputs,options,first=self.table_inputs();data,_=policy.export_table(*inputs,**options)
+        value=json.loads(self.authority);value['sources'][0]['status']='revoked';self.authority=_canonical(value)
+        second=self.issue(2,policy.digest(first));advanced=self.select(second,options['expected_state_sha256'])
+        with patch.object(policy,'_render_csv',side_effect=AssertionError('must not render')):
+            for pin in (options['expected_state_sha256'],advanced['state_sha256']):
+                with self.assertRaises(ValueError):policy.verify_table(data,*inputs,
+                    expected_csv_sha256=policy.digest(data),**(options|dict(expected_state_sha256=pin)))
+        self.assertEqual(json.loads(self.path.read_bytes())['sequence'],2)
+
+    def test_new_valid_revision_changes_table_binding_even_when_authority_is_unchanged(self):
+        inputs,options,first=self.table_inputs();data,_=policy.export_table(*inputs,**options)
+        second=self.issue(2,policy.digest(first));advanced=self.select(second,options['expected_state_sha256'])
+        current=options|dict(expected_state_sha256=advanced['state_sha256'])
+        new_data,summary=policy.export_table(*inputs,**current)
+        self.assertEqual(summary['policy_sequence'],2);self.assertNotEqual(data,new_data)
+        with self.assertRaises(ValueError):policy.verify_table(data,*inputs,
+            expected_csv_sha256=policy.digest(data),**current)
+        self.assertEqual(policy.verify_table(new_data,*inputs,expected_csv_sha256=policy.digest(new_data),
+            **current)['policy_sequence'],2)
+
+    def test_csv_pin_and_size_precede_state_review(self):
+        inputs,options,_=self.table_inputs();data,_=policy.export_table(*inputs,**options)
+        with patch.object(policy,'review_selected',side_effect=AssertionError('must not take state lock')):
+            with self.assertRaises(ValueError):policy.verify_table(data,*inputs,expected_csv_sha256='0'*64,**options)
+            with patch.object(policy,'MAX_CSV_BYTES',1),self.assertRaises(ValueError):
+                policy.verify_table(data,*inputs,expected_csv_sha256=policy.digest(data),**options)
+
+    def test_csv_invalid_source_signature_and_selected_context_reject_before_rendering(self):
+        inputs,options,_=self.table_inputs();state_before=self.path.read_bytes()
+        value=json.loads(inputs[-1]);value['claims'][0]['signature_b64']=value['claims'][1]['signature_b64']
+        bundle=_canonical(value)
+        with patch.object(policy,'_render_csv',side_effect=AssertionError('must not render')):
+            with self.assertRaises(ValueError):policy.export_table(*inputs[:-1],bundle,
+                **(options|dict(expected_bundle_sha256=policy.digest(bundle))))
+            for changed in (dict(audience='other-reviewer'),dict(expected_issuer_sha256='0'*64)):
+                with self.assertRaises(ValueError):policy.export_table(*inputs,**(options|changed))
+        self.assertEqual(self.path.read_bytes(),state_before)
+
+    def test_selected_csv_cli_private_publication_replay_and_existing_output(self):
+        inputs,options,_=self.table_inputs();bundle=self.root/'table-bundle.json';bundle.write_bytes(inputs[-1])
+        args=[str(self.root/name) for name in ('cloud.json','endpoint.json')]
+        args+=['--state',str(self.path),'--issuer',str(self.root/'issuer.json'),
+               '--requirements',str(self.root/'source-requirements.json'),'--bundle',str(bundle)]
+        for name,value in options.items():args+=['--'+name.replace('_','-'),value]
+        target=self.root/'table.csv';before=self.path.read_bytes()
+        with redirect_stdout(StringIO()) as out:self.assertEqual(policy.main(['export-csv',*args,'--output',str(target)]),0)
+        self.assertEqual(json.loads(out.getvalue())['status'],'selected_policy_identity_csv_created')
+        for private in (str(self.root),'local-reviewer','collector-0'):self.assertNotIn(private,out.getvalue())
+        saved=target.read_bytes();self.assertEqual(stat.S_IMODE(target.stat().st_mode),0o600)
+        with redirect_stdout(StringIO()) as out:self.assertEqual(policy.main(['verify-csv',*args,'--csv',str(target),
+            '--expected-csv-sha256',policy.digest(saved)]),0)
+        self.assertEqual(json.loads(out.getvalue())['status'],'selected_policy_identity_csv_reproduced')
+        with redirect_stdout(StringIO()) as out,redirect_stderr(StringIO()) as err:
+            self.assertEqual(policy.main(['export-csv',*args,'--output',str(target)]),2)
+        self.assertEqual(out.getvalue(),'');self.assertNotIn(str(self.root),err.getvalue())
+        self.assertEqual(target.read_bytes(),saved);self.assertEqual(self.path.read_bytes(),before)
 
 
 if __name__ == '__main__':

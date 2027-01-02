@@ -85,6 +85,69 @@ hashes. Source truth, collector independence and global freshness remain unverif
 The older direct `source_auth.py` interface remains available for explicitly pinned
 historical policy reviews; it does not inherit this selection automatically.
 
+## Export a table under the selected revision
+
+The direct `source_auth.py` CSV interface uses an explicitly supplied authority.
+To use the authority from your independently pinned recipient state instead, run:
+
+```bash
+python projects/asset-intelligence/asset-identity-review/source_policy_state.py export-csv \
+  /private/cloud.json /private/endpoint.json \
+  --state /private/source-policy.json --expected-state-sha256 "$STATE_PIN" \
+  --issuer /private/issuer.json --expected-issuer-sha256 "$ISSUER_PIN" \
+  --requirements /private/source-requirements.json --expected-requirements-sha256 "$REQUIREMENTS_PIN" \
+  --bundle /private/source-claims.json --expected-bundle-sha256 "$BUNDLE_PIN" \
+  --scope owned --namespace reviewed-assets --audience local-reviewer --at "$REVIEW_AT" \
+  --output /private/reviews/new-selected-table.csv
+```
+
+Paths and variables stand for separately provisioned, reviewed inputs and pins.
+Do not take the expected state digest from an untrusted received file. No authority
+argument is accepted here: the existing locked state review selects that exact
+signed authority, verifies its issuer/update at the selected instant, then checks
+every source claim and constrained group before rendering the table.
+
+For recipient replay, replace `export-csv` with `verify-csv`, keep the same original
+sources and independent context arguments, remove `--output` and add
+`--csv /private/reviews/received-selected-table.csv` plus
+`--expected-csv-sha256 "$CSV_PIN"`. The received byte pin is checked before taking
+the state lock or replaying claims. Every CSV byte must match full reproduction.
+Repinning a filtered table or changed flag does not bypass this check.
+
+Creation returns `selected_policy_identity_csv_created`; replay returns
+`selected_policy_identity_csv_reproduced`. Both return counts, context/table
+hashes, selected sequence and honest claim flags, omitting raw source claims,
+audience labels and file paths from stdout. The existing private exclusive
+publisher writes a new mode-0600 file. Received replay creates no report and does
+not advance policy state. Both use the existing sibling lock protocol, which can
+create the private lock file when it is absent. Neither establishes malicious
+same-user isolation or writer fencing outside that protocol.
+
+All groups and conflicts remain in the private CSV. It adds issuer, state, update,
+authority, requirements and bundle digests, the complete selected-review digest,
+sequence, audience and verification instant to the existing group columns.
+`selected_policy_revision_authenticated` and `collector_key_claims_verified` are
+true; `global_latest_verified`, `source_truth_verified` and
+`collector_independence_verified` remain false. It does not establish accepted
+ownership or remediation. Empty source records still undergo the full review but
+yield a header-only table; retain the returned context summary separately.
+
+The table is bounded to 32 MiB. A cooperative advance with the same authority still
+changes the selected state/update/sequence binding, so the earlier table does not
+reproduce under that successor. A revoking update rejects the old source bundle.
+An old retained state pin rejects after advancement, and expired updates reject
+review. Separately retained older state plus its older pin remains a historical
+selection, not evidence of globally latest policy. Publication happens after the
+locked review; later advances can change state immediately.
+
+The offline demo above now creates and reproduces a complete selected-policy CSV
+before the revoking advance, then rejects it under both the stale state selection
+and the advanced revoked-source context. Expected additional fields are
+`selected_csv_reproduced`, `stale_table_state_rejected` and
+`revoked_table_bundle_rejected`, all true. Existing JSON, direct-authority CSV and
+unsigned constrained CSV commands keep their existing contracts. Prepared with
+Codex assistance.
+
 ## Storage and limits
 
 State retains exact authority/update UTF-8 text, their hashes, selected sequence,

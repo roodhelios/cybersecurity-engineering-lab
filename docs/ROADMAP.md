@@ -162,6 +162,10 @@ truth, physical identity and accepted ownership remain unfinished.
   recipient head, requires exact sequence/predecessor advances and reviews sources
   under that selected revision. Native concurrent processes have one winner for
   the same old pin. Expired heads can refresh but cannot authorize review.
+  CSV export and recipient replay now use that exact selected state, issuer and
+  update revision before source-claim validation. Every group remains visible.
+  A successor changes the table binding even when authority bytes stay the same;
+  revoking updates reject the old bundle. This does not establish global freshness.
   A separate issuer handover now requires an active old-key certificate and a
   new-key exact successor, then advances the pinned state under its existing lock.
   Verification can replay against a retained predecessor without replacing it.

@@ -25,7 +25,10 @@ without opening a sample. See the [inert-note guide](projects/malware_analysis/R
 For tables backed by enrolled source-key claims, the [source authentication guide](projects/asset-intelligence/asset-identity-review/SOURCE_AUTH.md#export-and-reproduce-an-enrolled-source-table)
 now supports private CSV export and complete recipient reproduction through the
 existing signed review command. Source truth and latest-policy selection remain
-unverified.
+unverified. To bind a table to the signed policy revision retained by a recipient,
+use the [selected-policy table commands](projects/asset-intelligence/asset-identity-review/SOURCE_POLICY_STATE.md#export-a-table-under-the-selected-revision).
+They recheck that state and every source claim without advancing it or selecting
+globally latest policy.
 
 ## Start with a complete offline exercise
 

@@ -14,6 +14,7 @@ import tempfile
 
 import source_auth as auth
 from asset_review import _canonical, _exact, _label, _publish, _read
+from asset_review_csv import MAX_CSV_BYTES, _render_csv
 from source_claims import _seed
 from source_review import _instant, _parse, _pin
 
@@ -239,18 +240,53 @@ def review_selected(path, issuer_data, originals, requirements_data, bundle_data
             source_truth_verified=False, authenticated_review=report)
 
 
+def export_table(path, issuer_data, originals, requirements_data, bundle_data, **selection):
+    """Render all groups after the existing locked policy/source review succeeds."""
+    report = review_selected(path, issuer_data, originals, requirements_data, bundle_data, **selection)
+    report_bytes = _canonical(report)
+    if len(report_bytes) > auth.MAX_REPORT_BYTES:
+        raise ValueError('selected review exceeds bound')
+    chosen = report['policy_selection']
+    context = dict(state_sha256=chosen['state_sha256'], update_sha256=chosen['update_sha256'],
+        authority_sha256=chosen['authority_sha256'], issuer_sha256=selection['expected_issuer_sha256'],
+        requirements_sha256=selection['expected_requirements_sha256'],
+        bundle_sha256=selection['expected_bundle_sha256'], selected_review_sha256=digest(report_bytes),
+        policy_sequence=str(chosen['sequence']), policy_audience=chosen['audience'], verified_at=chosen['verified_at'],
+        selected_policy_revision_authenticated='true', collector_key_claims_verified='true',
+        global_latest_verified='false', source_truth_verified='false', collector_independence_verified='false')
+    data, summary = _render_csv(report['authenticated_review']['constrained_review']['review'], context=context)
+    return data, dict(summary, status='selected_policy_identity_csv_created',
+        **{key:context[key] for key in ('state_sha256','update_sha256','authority_sha256','issuer_sha256',
+            'requirements_sha256','bundle_sha256','selected_review_sha256','verified_at')},
+        policy_sequence=chosen['sequence'], selected_policy_revision_authenticated=True,
+        collector_key_claims_verified=True, global_latest_verified=False, source_truth_verified=False,
+        collector_independence_verified=False)
+
+
+def verify_table(received, path, issuer_data, originals, requirements_data, bundle_data, *,
+                 expected_csv_sha256, **selection):
+    """Pin the received CSV before taking the state lock or replaying any claim."""
+    if type(received) is not bytes or not 0 < len(received) <= MAX_CSV_BYTES:
+        raise ValueError('bounded received CSV required')
+    _pin(received, expected_csv_sha256)
+    expected, summary = export_table(path, issuer_data, originals, requirements_data, bundle_data, **selection)
+    if received != expected:
+        raise ValueError('complete selected-policy CSV did not reproduce')
+    return dict(summary, status='selected_policy_identity_csv_reproduced')
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('issue', 'initialize', 'advance', 'review'):
+    for name in ('issue', 'initialize', 'advance', 'review', 'export-csv', 'verify-csv'):
         command = commands.add_parser(name)
         for option in ('issuer', 'expected-issuer-sha256', 'scope', 'namespace', 'audience', 'at'):
             command.add_argument('--' + option, required=True)
         if name != 'issue':
             command.add_argument('--state', required=True)
-        if name in ('advance', 'review'):
+        if name in ('advance', 'review', 'export-csv', 'verify-csv'):
             command.add_argument('--expected-state-sha256', required=True)
-        if name != 'review':
+        if name not in ('review', 'export-csv', 'verify-csv'):
             for option in ('authority', 'expected-authority-sha256'):
                 command.add_argument('--' + option, required=True)
         if name in ('initialize', 'advance'):
@@ -261,27 +297,40 @@ def main(argv=None):
                 command.add_argument('--' + option, required=True)
             command.add_argument('--sequence', type=int, required=True)
             command.add_argument('--previous-update-sha256')
-        if name == 'review':
+        if name in ('review', 'export-csv', 'verify-csv'):
             command.add_argument('sources', nargs='+')
-            for option in ('requirements', 'expected-requirements-sha256', 'bundle', 'expected-bundle-sha256', 'output'):
+            for option in ('requirements', 'expected-requirements-sha256', 'bundle', 'expected-bundle-sha256'):
                 command.add_argument('--' + option, required=True)
+            if name == 'verify-csv':
+                command.add_argument('--csv', required=True)
+                command.add_argument('--expected-csv-sha256', required=True)
+            else:
+                command.add_argument('--output', required=True)
     args = parser.parse_args(argv)
     try:
         issuer = _read(args.issuer, auth.AUTHORITY_LIMIT)
         context = dict(expected_issuer_sha256=args.expected_issuer_sha256,
             scope=args.scope, namespace=args.namespace, audience=args.audience, at=args.at)
-        if args.command == 'review':
+        if args.command in ('review', 'export-csv', 'verify-csv'):
             if not 2 <= len(args.sources) <= 8:
                 raise ValueError('two to eight originals required')
-            result = review_selected(args.state, issuer, [_read(p) for p in args.sources],
-                _read(args.requirements, auth.MAX_REQUIREMENTS_BYTES), _read(args.bundle, auth.BUNDLE_LIMIT),
-                expected_state_sha256=args.expected_state_sha256,
+            inputs = (args.state, issuer, [_read(p) for p in args.sources],
+                _read(args.requirements, auth.MAX_REQUIREMENTS_BYTES), _read(args.bundle, auth.BUNDLE_LIMIT))
+            selection = dict(expected_state_sha256=args.expected_state_sha256,
                 expected_requirements_sha256=args.expected_requirements_sha256,
                 expected_bundle_sha256=args.expected_bundle_sha256, **context)
-            data = _canonical(result) + b'\n'
-            if len(data) > auth.MAX_REPORT_BYTES: raise ValueError('report exceeds bound')
-            _publish(Path(args.output), data)
-            result = dict(report_sha256=digest(data), **result['policy_selection'])
+            if args.command == 'verify-csv':
+                result = verify_table(_read(args.csv, MAX_CSV_BYTES), *inputs,
+                    expected_csv_sha256=args.expected_csv_sha256, **selection)
+            elif args.command == 'export-csv':
+                data, result = export_table(*inputs, **selection)
+                _publish(Path(args.output), data)
+            else:
+                result = review_selected(*inputs, **selection)
+                data = _canonical(result) + b'\n'
+                if len(data) > auth.MAX_REPORT_BYTES: raise ValueError('report exceeds bound')
+                _publish(Path(args.output), data)
+                result = dict(report_sha256=digest(data), **result['policy_selection'])
         else:
             authority = _read(args.authority, auth.AUTHORITY_LIMIT)
             if args.command == 'issue':
@@ -300,9 +349,9 @@ def main(argv=None):
                     expected_state_sha256=getattr(args, 'expected_state_sha256', None),
                     expected_authority_sha256=args.expected_authority_sha256,
                     expected_update_sha256=args.expected_update_sha256, **context)
-        print(json.dumps(dict(status=args.command + '_completed', **result), sort_keys=True))
+        print(json.dumps({'status': args.command + '_completed', **result}, sort_keys=True))
         return 0
-    except (ValueError, OSError, KeyError, TypeError):
+    except (ValueError, OSError, KeyError, TypeError, UnicodeError, RecursionError, OverflowError):
         print('source policy operation rejected; check local inputs and independent pins', file=sys.stderr)
         return 2
 
