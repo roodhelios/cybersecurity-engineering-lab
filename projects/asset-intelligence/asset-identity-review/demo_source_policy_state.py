@@ -1,6 +1,8 @@
 """Exercise local policy selection with fresh temporary issuer and source keys."""
 
 import base64
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import tempfile
@@ -69,6 +71,19 @@ def exercise():
                     '--bundle', str(bundle), '--expected-bundle-sha256', bundled['bundle_sha256'],
                     '--output', str(report_path), *common])
                 initial_report = json.loads(report_path.read_bytes())
+                table_path=root/'selected-table.csv'
+                table_args=[*originals,'--state',str(root/'state.json'),
+                    '--expected-state-sha256',selected['state_sha256'],
+                    '--requirements',str(root/'source-requirements.json'),
+                    '--expected-requirements-sha256',policy.digest((root/'source-requirements.json').read_bytes()),
+                    '--bundle',str(bundle),'--expected-bundle-sha256',bundled['bundle_sha256'],*common]
+                created_table=claims_demo.run(policy.main,['export-csv',*table_args,'--output',str(table_path)])
+                received_table=claims_demo.run(policy.main,['verify-csv',*table_args,'--csv',str(table_path),
+                    '--expected-csv-sha256',created_table['csv_sha256']])
+                if received_table['status']!='selected_policy_identity_csv_reproduced':
+                    raise ValueError('selected table did not reproduce')
+                table_bytes=table_path.read_bytes()
+
         try:
             policy.review_selected(root / 'state.json', (root / 'issuer.json').read_bytes(),
                 [Path(p).read_bytes() for p in originals], (root / 'source-requirements.json').read_bytes(), bundle.read_bytes(),
@@ -78,10 +93,20 @@ def exercise():
             revoked_bundle_rejected = True
         else:
             raise AssertionError('old bundle accepted after selected policy change')
+        # The old selection pin is stale. The advanced pin selects a revoked source.
+        # Neither selection can reproduce the earlier table as a new current review.
+        for pin in (table_args[table_args.index('--expected-state-sha256')+1],selected['state_sha256']):
+            options=table_args.copy();options[options.index('--expected-state-sha256')+1]=pin
+            with redirect_stdout(StringIO()),redirect_stderr(StringIO()):
+                code=policy.main(['verify-csv',*options,'--csv',str(table_path),
+                    '--expected-csv-sha256',created_table['csv_sha256']])
+            if code!=2:raise ValueError('old selected table accepted after policy advance')
+        if table_path.read_bytes()!=table_bytes:raise ValueError('received table changed')
         nested = initial_report['authenticated_review']['constrained_review']['review']
         return dict(status='source_policy_state_exercise_passed', selected_sequence=selected['sequence'],
             group_count=nested['group_count'], unresolved_component_count=nested['unresolved_component_count'],
-            old_bundle_rejected=revoked_bundle_rejected, global_latest_verified=False,
+            old_bundle_rejected=revoked_bundle_rejected, selected_csv_reproduced=True,
+            stale_table_state_rejected=True, revoked_table_bundle_rejected=True, global_latest_verified=False,
             source_truth_verified=False, temporary_keys_only=True)
 
 

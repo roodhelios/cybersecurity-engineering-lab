@@ -52,6 +52,9 @@ new and returns a fixed diagnostic without raw private fields or paths.
 
 For enrolled source-key claims, use [authenticated CSV export and recipient replay](SOURCE_AUTH.md#export-and-reproduce-an-enrolled-source-table). Both commands recheck the
 existing signatures and independently pinned review context before rendering rows.
+For a recipient-retained signed policy revision, use the [selected-policy table](SOURCE_POLICY_STATE.md#export-a-table-under-the-selected-revision)
+commands. They select authority from the checked state and reproduce the complete
+table against that exact state, issuer, source bundle and review instant.
 
 ## Export groups for table review
 
